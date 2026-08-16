@@ -1,81 +1,104 @@
 #include "lexer.h"
 #include "overloads.h"
 #include <cassert>
+#include <ostream>
 #include <string>
 #include <variant>
 #include <string>
 #include <print>
 
-struct Lexer : Located {
+struct Lexer {
   std::string_view src;
-  int i;
-  explicit Lexer(std::string_view src) : Located{1,0}, src{src}, i{0} {}
+  int line{1}, col{0};
+  int i{0};
+  explicit Lexer(std::string_view src) : src{src}, line{1}, col{0}, i{0} {}
 
   auto advance() -> char {
     assert(!done());
-    char current = src.at(i);
+    char current = peek();
     if (current == '\n') {
       ++line;
       col = 0;
+    } else {
+      ++col;
     }
     ++i;
+
     return current;
   }
+  
   auto skip() -> void {
     assert(!done());
     if (peek() == '\n') {
       ++line;
       col = 0;
+    } else {
+      ++col;
     }
     ++i;
   }
+  
   auto peek() const -> char {
     assert(!done());
     return src.at(i);
   }
+  
   auto done() const -> bool {
     return static_cast<size_t>(i) >= src.length();
   }
 };
 
-auto Lexeme::show() const -> std::string {
-  return std::visit(overloads {
-      [](const DQuote &) { return std::string("\""); },
-      [](const LParen &) { return std::string("("); },
-      [](const RParen &) { return std::string(")"); },
-      [](const IntL &l) { return std::format("{}", l.n); },
-      [](const SymbolL &l) { return std::format("{}", l.s); },
+auto Token::show() const -> std::string {
+  return std::visit(overloads{
+      [&](const LParen &) { return std::format("(lparen{}.{})", line, col); },
+      [&](const RParen &) { return std::format("(rparen{}.{})", line, col); },
+      [&](const IntL &l) { return std::format("(int{}.{} {})", line, col, l.n); },
+      [&](const SymbolL &l) { return std::format("(symbol{}.{} {})", line, col, l.s); },
+      [&](const StringL &l) { return std::format("(string{}.{} {})", line, col, l.s); },
     }, *this);
 }
+
+/** Debug print for GTest */
+void PrintTo(const Token &token, std::ostream *os) { *os << token.show(); }
 
 auto is_whitespace(char c) -> bool {
   return c == '\n' || c == '\t' || c == ' ' || c == '\r';
 }
 
-auto is_numeric(char c) -> bool {
-  return '0' <= c && c <= '9';
-}
+auto is_numeric(char c) -> bool { return '0' <= c && c <= '9'; }
 
-auto lex(std::string_view src) -> std::vector<Lexeme> {
+auto lex(std::string_view src) -> std::expected<std::vector<Token>, std::string> {
   Lexer l(src);
-  std::vector<Lexeme> vals;
+  std::vector<Token> vals;
 
   while (!l.done()) {
     while (!l.done() && is_whitespace(l.peek())) {
-      l.advance();
+      l.skip();
     }
+    int start_line = l.line;
+    int start_col = l.col;
     char c = l.peek();
-    std::println("{}", c);
     if (c == '(') {
-      vals.emplace_back(LParen(l.line, l.col));
+      vals.emplace_back(Token(start_line, start_col, LParen{}));
       l.skip();
     }
     else if (c == ')') {
-      vals.emplace_back(RParen(l.line, l.col));
+      vals.emplace_back(Token(start_line, start_col, RParen{}));
       l.skip();
     } else if (c == '"') {
-      vals.emplace_back(DQuote(l.line, l.col));
       l.skip();
+      c = l.peek();
+
+      std::string s;
+      while (!l.done() && c != '"') {
+        c = l.peek();
+        s.push_back(c);
+        l.skip();
+      }
+      if (l.done() && c != '"') {
+        return std::unexpected(std::format("String at {}:{} unclosed", start_line, start_col));
+      }
+      vals.emplace_back(Token(start_line, start_col, StringL(std::move(s))));
     } else if (is_numeric(c)) {
       std::string int_str;
 
@@ -85,7 +108,7 @@ auto lex(std::string_view src) -> std::vector<Lexeme> {
       }
 
       int n = std::stoi(int_str);
-      vals.push_back(IntL(l.line, l.col, n));
+      vals.push_back(Token(start_line, start_col, IntL(n)));
     } else if (!is_whitespace(c)) {
 
       std::string symbol;
@@ -94,7 +117,7 @@ auto lex(std::string_view src) -> std::vector<Lexeme> {
         l.skip();
       }
 
-      vals.push_back(SymbolL(l.line, l.col, std::move(symbol)));
+      vals.push_back(Token(start_line, start_col, SymbolL(std::move(symbol))));
     }
   }
 

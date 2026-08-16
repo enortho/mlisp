@@ -4,7 +4,7 @@
 #include <vector>
 #include <cassert>
 
-auto parse(const std::vector<Lexeme> &lexemes) -> std::vector<LispVal> {
-  lexemes.begin();
+auto parse(const std::vector<Token> &tokens) -> std::vector<LispVal> {
+  tokens.begin();
   return {};
 }

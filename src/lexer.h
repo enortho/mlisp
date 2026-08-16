@@ -2,35 +2,40 @@
 #include <string>
 #include <string_view>
 #include <variant>
+#include <ostream>
 #include <vector>
+#include <expected>
 
+struct LParen {
+  bool operator==(const LParen&) const = default;
+};
+struct RParen {
+  bool operator==(const RParen&) const = default;
+};
+struct IntL {
+  int n;
+  bool operator==(const IntL&) const = default;
+};
+struct StringL {
+  std::string s;
+  bool operator==(const StringL&) const = default;
+};
+struct SymbolL {
+  std::string s;
+  bool operator==(const SymbolL&) const = default;
+};
 
-struct Located {
+using TokenBase = std::variant<LParen, RParen, IntL, StringL, SymbolL>;
+
+struct Token : TokenBase {
+  using TokenBase::variant;
   int line{1};
   int col{0};
-  Located(int line, int col) : line{line}, col{col} {}
-};
-
-struct LParen : Located {
-  LParen(int line, int col) : Located{line, col} {}
-};
-struct RParen : Located {
-  RParen(int line, int col) : Located{line, col} {}
-};
-struct DQuote : Located {
-  DQuote(int line, int col) : Located{line, col} {}
-};
-struct IntL : Located {
-  int n;
-  IntL(int line, int col, int n) : Located{line, col}, n{n} {}
-};
-struct SymbolL : Located {
-  std::string s;
-  SymbolL(int line, int col, std::string s) : Located{line, col}, s{s} {}
-};
-struct Lexeme : std::variant<LParen, RParen, DQuote, IntL, SymbolL> {
-  using variant::variant;
   auto show() const -> std::string;
+  bool operator==(const Token &) const = default;
+  Token(int line, int col, TokenBase val) : TokenBase{std::move(val)}, line{line}, col{col}  {}
 };
 
-auto lex(std::string_view src) -> std::vector<Lexeme>;
+void PrintTo(const Token &token, std::ostream *os);
+
+auto lex(std::string_view src) -> std::expected<std::vector<Token>, std::string>;

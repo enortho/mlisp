@@ -1,13 +1,19 @@
+#include <iostream>
 #include <print>
 #include "lexer.h"
 #include "parser.h"
 
 auto main() -> int {
-  auto lexemes = lex("(hi 3232 \"esme 323\" ((()");
-  auto vals = parse(lexemes);
+  auto lex_result = lex("1 \"hi hi 1 ()");
+  if (!lex_result.has_value()) {
+    std::println(std::cerr, "{}", lex_result.error());
+    return 1;
+  }
+  auto tokens = lex_result.value();
+  
   std::println("-----");
-  for (const auto &lexeme : lexemes) {
-    std::println("{}", lexeme.show());
+  for (const auto &token : tokens) {
+    std::println("{}", token.show());
   }
 
   return 0;

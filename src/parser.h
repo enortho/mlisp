@@ -3,4 +3,4 @@
 #include "lexer.h"
 #include <vector>
 
-auto parse(const std::vector<Lexeme> &lexmes) -> std::vector<LispVal>;
+auto parse(const std::vector<Token> &tokenss) -> std::vector<LispVal>;
