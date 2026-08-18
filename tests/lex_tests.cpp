@@ -54,3 +54,4 @@ TEST(LexTest, IdentityLambda) {
   EXPECT_EQ(tokens[5], Token(1, 12, SymbolL("x")));
   EXPECT_EQ(tokens[6], Token(1, 13, RParen{}));
 }
+

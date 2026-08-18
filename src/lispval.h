@@ -2,8 +2,7 @@
 #include <variant>
 #include <string>
 #include <memory>
-
-
+#include <vector>
 
 struct LispVal;
 
@@ -25,7 +24,13 @@ struct Cons {
   std::unique_ptr<LispVal> cdr;
 };
 
-struct LispVal : std::variant<String, Symbol, Int, Nil, Cons> {
-  using variant::variant;
+struct Lambda {
+  std::vector<std::string> parameters;
+};
+
+using LispValBase = std::variant<String, Symbol, Int, Nil, Cons, Lambda>;
+
+struct LispVal : LispValBase {
+  using LispValBase::variant;
   auto show() const -> std::string;
 };
