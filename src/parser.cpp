@@ -1,23 +1,19 @@
 #include "parser.h"
-#include "lispval.h"
+#include "expr.h"
 #include "lexer.h"
-#include "overloads.h"
 #include <expected>
 #include <memory>
 #include <span>
-#include <type_traits>
 #include <utility>
 #include <vector>
 #include <cassert>
-#include <print>
 #include <string>
 #include <variant>
-#include <optional>
 
 struct Parser {
-  const std::span<Token> tokens;
+  const std::span<const Token> tokens;
   size_t pos{0};
-  Parser(const std::span<Token> &tokens) : tokens{tokens}, pos{0} {}
+  Parser(std::span<const Token> tokens) : tokens{tokens}, pos{0} {}
 
   auto skip() -> void {
     assert(!done());
@@ -31,14 +27,17 @@ struct Parser {
 
   auto done() -> bool { return pos >= tokens.size(); }
 
-  auto parse_one() -> std::expected<LispVal, std::string> {
+  auto parse_one() -> std::expected<Expr, std::string> {
     const Token t = peek();
     if (const auto *i = std::get_if<IntL>(&t)) {
-      return LispVal{Int{i->n}};
+      skip();
+      return Expr{Int{i->n}};
     } else if (const auto *s = std::get_if<SymbolL>(&t)) {
-      return LispVal{Symbol{s->s}};
+      skip();
+      return Expr{Symbol{s->s}};
     } else if (const auto *s = std::get_if<StringL>(&t)) {
-      return LispVal{String{s->s}};
+      skip();
+      return Expr{String{s->s}};
     } else if (std::holds_alternative<LParen>(t)) {
       skip();
       return parse_tail();
@@ -48,34 +47,35 @@ struct Parser {
     return std::unexpected(std::format("Unknown Token {}", t.show()));
   }
 
-  auto parse_tail() -> std::expected<LispVal, std::string> {
+  auto parse_tail() -> std::expected<Expr, std::string> {
     assert(!done());
     if (std::holds_alternative<RParen>(peek())) {
       skip();
-      return LispVal{Nil{}};
+      return Expr{Nil{}};
     }
     
     auto maybe_car = parse_one();
     if (!maybe_car.has_value())
       return std::unexpected(std::move(maybe_car.error()));
-    LispVal car = std::move(maybe_car.value());
+    Expr car = std::move(maybe_car.value());
+    assert(!done());
     auto maybe_cdr = parse_tail();
     if (!maybe_cdr.has_value())
       return std::unexpected(std::move(maybe_cdr.error()));
-    LispVal cdr = std::move(maybe_cdr.value());
+    Expr cdr = std::move(maybe_cdr.value());
     
     
-    return LispVal {
-      Cons{std::make_unique<LispVal>(std::move(car)), std::make_unique<LispVal>(std::move(cdr))}
+    return Expr {
+      Cons{std::make_unique<Expr>(std::move(car)), std::make_unique<Expr>(std::move(cdr))}
     };
   }
 };
 
 
-auto parse(const std::span<Token> &tokens)
-    -> std::expected<std::vector<LispVal>, std::string> {
+auto parse(std::span<const Token> tokens)
+    -> std::expected<std::vector<Expr>, std::string> {
   Parser p(tokens);
-  std::vector<LispVal> vals;
+  std::vector<Expr> vals;
   while (!p.done()) {
     auto maybe_lisp_val = p.parse_one();
     if (!maybe_lisp_val.has_value())
@@ -85,4 +85,12 @@ auto parse(const std::span<Token> &tokens)
   }
   
   return vals;
+}
+
+auto lex_parse(std::string_view src)
+    -> std::expected<std::vector<Expr>, std::string> {
+  auto res = lex(src);
+  if (!res.has_value())
+    return std::unexpected(res.error());
+  return parse(res.value());
 }

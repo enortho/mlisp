@@ -3,7 +3,7 @@
 #include "lexer.h"
 #include "parser.h"
 
-auto main(int argc, char **argv) -> int {
+auto main(int , char **) -> int {
   auto lex_result = lex("1 \"hi hi 1 ()");
   if (!lex_result.has_value()) {
     std::println(std::cerr, "{}", lex_result.error());

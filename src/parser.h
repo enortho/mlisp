@@ -1,7 +1,13 @@
 #pragma once
-#include "lispval.h"
+#include "expr.h"
 #include "lexer.h"
 #include <vector>
 #include <expected>
+#include <span>
 
-auto parse(const std::vector<Token> &tokenss) -> std::expected<std::vector<LispVal>, std::string>;
+auto parse(std::span<const Token> tokens)
+    -> std::expected<std::vector<Expr>, std::string>;
+
+auto lex_parse(std::string_view src)
+    -> std::expected<std::vector<Expr>, std::string>;
+

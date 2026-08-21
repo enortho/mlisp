@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 3.28)
 
+option(DEBUG "Make a debug build with sanitizers" ON)
+
 project(mlisp LANGUAGES CXX)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -12,6 +14,11 @@ file(GLOB SRC_FILES CONFIGURE_DEPENDS "src/*.cpp")
 # library is all except main.cpp
 set(LIB_SRC_FILES ${SRC_FILES})
 list(REMOVE_ITEM LIB_SRC_FILES "${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp")
+
+if (DEBUG)
+   add_compile_options(-fsanitize=address -fno-omit-frame-pointer -g)
+   add_link_options(-fsanitize=address)
+endif()
 
 add_library(mlisp_core STATIC ${LIB_SRC_FILES})  # mlisp core static library
 target_compile_options(mlisp_core PRIVATE -Wall -Wextra -Werror)
