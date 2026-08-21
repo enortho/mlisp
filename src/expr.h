@@ -7,32 +7,32 @@
 
 struct Expr;
 
-struct String {
+struct StringE {
   std::string s;
-  bool operator==(const String &) const = default;
+  bool operator==(const StringE &) const = default;
 };
 
-struct Symbol {
+struct SymbolE {
   std::string s;
-  bool operator==(const Symbol &) const = default;
+  bool operator==(const SymbolE &) const = default;
 };
 
-struct Int {
+struct IntE {
   int n;
-  bool operator==(const Int &) const = default;
+  bool operator==(const IntE &) const = default;
 };
 
-struct Nil {
-  bool operator==(const Nil &) const = default;
+struct NilE {
+  bool operator==(const NilE &) const = default;
 };
 
-struct Cons {
+struct ConsE {
   std::unique_ptr<Expr> car;
   std::unique_ptr<Expr> cdr;
-  bool operator==(const Cons &) const = default;
+  bool operator==(const ConsE &other) const;
 };
 
-using ExprBase = std::variant<String, Symbol, Int, Nil, Cons>;
+using ExprBase = std::variant<StringE, SymbolE, IntE, NilE, ConsE>;
 
 struct Expr : ExprBase {
   using ExprBase::variant;
@@ -64,4 +64,15 @@ template <> struct std::formatter<std::vector<Expr>> {
     return std::format_to(out, "]");
   }
 };
+
+
+auto exprlist() -> Expr;
+template <typename ...Rest> auto exprlist(Expr first, Rest... rest) -> Expr {
+  return Expr {
+    ConsE {
+      .car = std::make_unique<Expr>(std::move(first)),
+      .cdr = std::make_unique<Expr>(exprlist(std::move(rest)...))
+    }
+  };
+}
 

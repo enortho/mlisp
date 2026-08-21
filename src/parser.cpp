@@ -31,13 +31,13 @@ struct Parser {
     const Token t = peek();
     if (const auto *i = std::get_if<IntL>(&t)) {
       skip();
-      return Expr{Int{i->n}};
+      return Expr{IntE{i->n}};
     } else if (const auto *s = std::get_if<SymbolL>(&t)) {
       skip();
-      return Expr{Symbol{s->s}};
+      return Expr{SymbolE{s->s}};
     } else if (const auto *s = std::get_if<StringL>(&t)) {
       skip();
-      return Expr{String{s->s}};
+      return Expr{StringE{s->s}};
     } else if (std::holds_alternative<LParen>(t)) {
       skip();
       return parse_tail();
@@ -51,7 +51,7 @@ struct Parser {
     assert(!done());
     if (std::holds_alternative<RParen>(peek())) {
       skip();
-      return Expr{Nil{}};
+      return Expr{NilE{}};
     }
     
     auto maybe_car = parse_one();
@@ -66,7 +66,7 @@ struct Parser {
     
     
     return Expr {
-      Cons{std::make_unique<Expr>(std::move(car)), std::make_unique<Expr>(std::move(cdr))}
+      ConsE{std::make_unique<Expr>(std::move(car)), std::make_unique<Expr>(std::move(cdr))}
     };
   }
 };

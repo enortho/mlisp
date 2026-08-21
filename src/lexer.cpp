@@ -96,7 +96,7 @@ auto lex(std::string_view src) -> std::expected<std::vector<Token>, std::string>
         l.skip();
       }
       if (l.done() && c != '"') {
-        return std::unexpected(std::format("String at {}:{} unclosed", start_line, start_col));
+        return std::unexpected(std::format("StringE at {}:{} unclosed", start_line, start_col));
       }
       vals.emplace_back(Token(start_line, start_col, StringL(std::move(s))));
     } else if (is_numeric(c)) {
