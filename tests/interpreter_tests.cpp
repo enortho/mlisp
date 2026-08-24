@@ -104,5 +104,19 @@ TEST(Interpreter, Progn123) {
   Interpreter interpreter;
   auto evald_lhs = eval_one(interpreter, "(progn 1 2 3)");
   auto rhs = Val{Int{3}};
-  //EXPECT_EQ(evald_lhs, rhs);
+  EXPECT_EQ(evald_lhs, rhs);
+}
+
+TEST(Interpreter, CarConsab) {
+  Interpreter interpreter;
+  auto lhs = eval_one(interpreter, "(car (cons (quote a) (quote b)))");
+  auto rhs = Val{Symbol{"a"}};
+  EXPECT_EQ(lhs, rhs);
+}
+
+TEST(Interpreter, CdrConsab) {
+  Interpreter interpreter;
+  auto lhs = eval_one(interpreter, "(cdr (cons (quote a) (quote b)))");
+  auto rhs = Val{Symbol{"b"}};
+  EXPECT_EQ(lhs, rhs);
 }

@@ -100,17 +100,17 @@ auto Interpreter::handle_special_forms(Val &v) -> std::optional<Val> {
       return arg;
     }
     else if (form.s == "car") {
-      Val &&evald = eval(arg);
+      Val evald = eval(arg);
       return std::visit(overloads {
-        [&](Cons &&c) { return heap.deref(c.car); },
-        [](auto &&) { return Val{Nil{}};},
+        [&](const Cons &c) { return heap.deref(c.car); },
+        [](const auto &) { return Val::nil;},
       }, evald);
     }
     else if (form.s == "cdr") {
-      Val &&evald = eval(arg);
+      Val evald = eval(arg);
       return std::visit(overloads {
-        [&](Cons &&c) { return heap.deref(c.cdr); },
-        [](auto &&) { return Val{Nil{}}; },
+        [&](const Cons &c) { return heap.deref(c.cdr); },
+        [](const auto &) { return Val::nil; },
       }, evald);
     }
   }
