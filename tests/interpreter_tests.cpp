@@ -1,0 +1,70 @@
+#include "interpreter.h"
+#include "parser.h"
+#include "expr.h"
+#include <gtest/gtest.h>
+
+auto eval_one(Interpreter &interpreter, std::string_view src) -> Val {
+  auto res = lex_parse(src);
+  EXPECT_TRUE(res.has_value());
+  auto exprs = std::move(res.value());
+  EXPECT_EQ(exprs.size(), 1);
+  auto val = interpreter.read_in(exprs[0]);
+  return interpreter.eval(val);
+}
+
+TEST(Interpreter, EqualOneOne) {
+  Interpreter interpreter;
+  auto evald = eval_one(interpreter, "(equal 1 1)");
+  EXPECT_EQ(evald, Val{Symbol{"t"}});
+}
+
+TEST(Interpreter, EqualOneHi) {
+  Interpreter interpreter;
+  auto evald = eval_one(interpreter, "(equal 1 \"hi\")");
+  EXPECT_EQ(evald, Val{Nil{}});
+}
+
+TEST(Interpreter, QuoteHi) {
+  Interpreter interpreter;
+  auto evald = eval_one(interpreter, "(quote hi)");
+  EXPECT_EQ(evald, Val{Symbol{"hi"}});
+}
+
+TEST(Interpreter, IfStrTOneTwo) {
+  Interpreter interpreter;
+  auto evald = eval_one(interpreter, "(if \"t\" 1 2)");
+  EXPECT_EQ(evald, Val{Int{1}});
+}
+
+TEST(Interpreter, IfTOneTwo) {
+  Interpreter interpreter;
+  auto evald = eval_one(interpreter, "(if (quote t) 1 2)");
+  EXPECT_EQ(evald, Val{Int{1}});
+}
+
+TEST(Interpreter, IfQuoteZeroHiTwo) {
+  Interpreter interpreter;
+  auto evald = eval_one(interpreter, "(if (quote 0) (quote hi) 2)");
+  EXPECT_EQ(evald, Val{Symbol{"hi"}});
+}
+
+TEST(Interpreter, IfNilOneTwo) {
+  Interpreter interpreter;
+  auto evald = eval_one(interpreter, "(if () 1 2)");
+  EXPECT_EQ(evald, Val{Int{2}});
+}
+
+TEST(Interpreter, Quote123) {
+  Interpreter interpreter;
+  auto evald_lhs = eval_one(interpreter, "(quote (1 2 3))");
+  
+  auto evald_rhs = interpreter.eval(exprlist(IntE{1}, IntE{2}, IntE{3}));
+  EXPECT_TRUE(interpreter.val_equal(evald_lhs, evald_rhs));
+}
+
+TEST(Interpreter, ConsNilNil) {
+  Interpreter interpreter;
+  auto evald_lhs = eval_one(interpreter, "(cons () ())");
+  auto evald_rhs = interpreter.eval(exprlist(NilE{}));
+  EXPECT_TRUE(interpreter.val_equal(evald_lhs, evald_rhs));
+}

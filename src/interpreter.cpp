@@ -58,7 +58,7 @@ auto Interpreter::gc() -> void {
 auto Interpreter::val_equal(const Val &v1, const Val &v2) -> bool {
   // regular == should work as needed for non-cons values
   // for cons values chase the references
-  return std::visit(overloads {
+  return v1 == v2 || std::visit(overloads {
     [&](const Cons &c1) {
       if (const Cons *c2 = std::get_if<Cons>(&v2)) {
         bool cars_equal = val_equal(deref(c1.car), deref(c2->car));
@@ -67,7 +67,7 @@ auto Interpreter::val_equal(const Val &v1, const Val &v2) -> bool {
       }
       return false;
     },
-    [&](const auto &) { return v1 == v2; },
+    [&](const auto &) { return false; },
   }, v1);
 }
 
@@ -81,6 +81,11 @@ auto Interpreter::eval(Val &val) -> Val {
   }
 
   return val;
+}
+
+auto Interpreter::eval(const Expr &expr) -> Val {
+  Val &&unevald = read_in(expr);
+  return eval(unevald);
 }
 
 auto Interpreter::handle_special_forms(Val &v) -> std::optional<Val> {
@@ -111,6 +116,11 @@ auto Interpreter::handle_special_forms(Val &v) -> std::optional<Val> {
         }
         return Val{Nil{}};
       }
+      else if (form_name == "cons") {
+        const Val a1 = eval(arg1);
+        const Val a2 = eval(arg2);
+        return Val{Cons{.car=alloc(a1), .cdr=alloc(a2)}};
+      }
     }
   }
   else if (auto maybe_2_vals = get_list2(v)) {
@@ -119,6 +129,9 @@ auto Interpreter::handle_special_forms(Val &v) -> std::optional<Val> {
       const std::string &form_name = sym->s;
       if (form_name == "quote") {
         return arg;
+      }
+      else if (form_name == "car") {
+
       }
     }
   }

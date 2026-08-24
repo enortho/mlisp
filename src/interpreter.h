@@ -1,5 +1,4 @@
 #pragma once
-#include "overloads.h"
 #include "val.h"
 #include "expr.h"
 #include <map>
@@ -15,8 +14,9 @@ struct Interpreter {
   Interpreter();
 
   auto read_in(const Expr &) -> Val;
-  auto eval(Val &) -> Val;
 
+  auto eval(Val &) -> Val;
+  auto eval(const Expr &) -> Val;
   auto lookup(const Symbol &label) -> Val;
 
   // heap things
