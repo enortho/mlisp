@@ -16,7 +16,7 @@ set(LIB_SRC_FILES ${SRC_FILES})
 list(REMOVE_ITEM LIB_SRC_FILES "${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp")
 
 if (DEBUG)
-   add_compile_options(-fsanitize=address -fno-omit-frame-pointer -g)
+   add_compile_options(-fsanitize=address -fno-omit-frame-pointer -g -O0)
    add_link_options(-fsanitize=address)
 endif()
 

@@ -25,16 +25,16 @@ struct Nil {
 };
 
 struct Cons {
-  lptr car, cdr;
+  lptr car{lptr::null}, cdr{lptr::null};
   bool operator==(const Cons &) const = default;
 };
 
 using ValBase = std::variant<String, Symbol, Int, Nil, Cons>;
 
 struct Val : ValBase {
-  static auto from_expr(const Expr &) -> Val;
   using ValBase::variant;
   bool reachable{false};
   bool operator==(const Val &) const = default;
   auto show() const -> std::string;
+  auto is_nil() const -> bool;
 };
