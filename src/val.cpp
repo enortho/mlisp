@@ -19,3 +19,9 @@ auto Val::is_nil() const -> bool {
     [](const auto&) { return false; },
   }, *this);
 }
+
+const Val Val::nil = Val{Nil{}};
+
+void PrintTo(const Val &val, std::ostream *os) {
+  *os << val.show();
+}

@@ -31,8 +31,11 @@ struct Cons {
 
 using ValBase = std::variant<String, Symbol, Int, Nil, Cons>;
 
+void PrintTo(const Val &val, std::ostream *os);
+
 struct Val : ValBase {
   using ValBase::variant;
+  const static Val nil;
   bool reachable{false};
   bool operator==(const Val &) const = default;
   auto show() const -> std::string;

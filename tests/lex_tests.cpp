@@ -55,3 +55,12 @@ TEST(LexTest, IdentityLambda) {
   EXPECT_EQ(tokens[6], Token(1, 13, RParen{}));
 }
 
+
+
+TEST(LexTest, String) {
+  auto res = lex("\"hello!\"");
+  EXPECT_TRUE(res.has_value());
+  auto tokens = std::move(res.value());
+  EXPECT_EQ(tokens.size(), 1);
+  EXPECT_EQ(tokens[0], Token(StringL{"hello!"}));
+}

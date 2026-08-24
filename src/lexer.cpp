@@ -87,11 +87,14 @@ auto lex(std::string_view src) -> std::expected<std::vector<Token>, std::string>
       l.skip();
     } else if (c == '"') {
       l.skip();
-      c = l.peek();
 
       std::string s;
-      while (!l.done() && c != '"') {
+      while (!l.done()) {
         c = l.peek();
+        if (c == '"') {
+          l.skip(); // skip over ending quote
+          break;
+        }
         s.push_back(c);
         l.skip();
       }

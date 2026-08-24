@@ -10,6 +10,6 @@ lptr& lptr::operator=(const lptr &other) {
   return *this;
 }
 
-bool lptr::is_null() {
+bool lptr::is_null() const {
   return i == null_sentinel;
 }

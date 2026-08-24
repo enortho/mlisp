@@ -37,3 +37,11 @@ TEST(Parser, LambdaExpr) {
   EXPECT_EQ(val.size(), 1);
   EXPECT_EQ(val[0], exprlist(SymbolE("lambda"), exprlist(SymbolE("x")), exprlist(SymbolE("+"), SymbolE("x"), IntE(1), IntE(2))));
 }
+
+TEST(Parser, String) {
+  auto res = lex_parse("\"this is my string!\"");
+  EXPECT_TRUE(res.has_value());
+  auto val = std::move(res.value());
+  EXPECT_EQ(val.size(), 1);
+  EXPECT_EQ(val[0], Expr{StringE{"this is my string!"}});
+}
