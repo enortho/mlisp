@@ -120,3 +120,45 @@ TEST(Interpreter, CdrConsab) {
   auto rhs = Val{Symbol{"b"}};
   EXPECT_EQ(lhs, rhs);
 }
+
+TEST(Interpreter, SetHi3) {
+  Interpreter interpreter;
+  auto lhs = eval_one(interpreter, "(progn (set hi 3) hi)");
+  auto rhs = Val{Int{3}};
+  EXPECT_EQ(lhs, rhs);
+}
+
+TEST(Interpreter, SetHiHello) {
+  Interpreter interpreter;
+  auto lhs = eval_one(interpreter, "(set hi (quote hello))");
+  auto rhs = Val{Symbol{"hello"}};
+  EXPECT_EQ(lhs, rhs);
+}
+
+TEST(Interpreter, LazyTrueIf) {
+  Interpreter interpreter;
+  auto src = 
+    "(progn (set hi 2)"
+           "(if 1 hi (set hi 28)))";
+  auto lhs = eval_one(interpreter, src);
+  EXPECT_EQ(lhs, Val{Int{2}});
+}
+
+TEST(Interpreter, LazyFalseIf) {
+  Interpreter interpreter;
+  auto src =
+    "(progn (set hi 2)"
+           "(if () (set hi 19) hi))";
+  auto lhs = eval_one(interpreter, src);
+  EXPECT_EQ(lhs, Val{Int{2}});
+}
+
+TEST(Interpreter, SetIf) {
+  Interpreter interpreter;
+  auto src = 
+    "(progn (set hi 3)"
+           "(set hi (if (equal hi 3) (quote isthree) (quote isntthree)))"
+           "hi)";
+  auto lhs = eval_one(interpreter, src);
+  EXPECT_EQ(lhs, Val{Symbol{"isthree"}});
+}
