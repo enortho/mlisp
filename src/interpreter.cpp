@@ -289,6 +289,9 @@ auto Interpreter::run_repl(std::istream &in, std::ostream &out, std::ostream &er
   std::println(out, "Welcome to MLisp! Enter forms below to evaluate them, or enter (quit) to exit:");
   auto quit_expr = exprlist(SymbolE{"quit"});
   while (true) {
+    if (show_memory_diagnostics) {
+      std::println(out, "DEBUG: {}", heap.display_memory_usage());
+    }
     std::print(out, "> ");
     std::getline(in, line);
     auto maybe_exprs = lex_parse(line);

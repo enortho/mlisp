@@ -11,6 +11,7 @@
 struct Interpreter {
   Heap heap;
   std::shared_ptr<Env> global_env;
+  bool show_memory_diagnostics{true};
   
   Interpreter();
   auto run_repl(std::istream &in, std::ostream &out, std::ostream &err) -> void;

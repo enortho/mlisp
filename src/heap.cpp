@@ -82,3 +82,9 @@ auto Heap::pprint(const Val &v) -> std::string {
   }, v);
   
 }
+
+auto Heap::display_memory_usage() -> std::string {
+  auto total = memory.size();
+  auto used = memory.size() - free_list.size();
+  return std::format("Total Slots: {} | Used Slots: {}", total, used);
+}
