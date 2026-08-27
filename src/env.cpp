@@ -45,13 +45,6 @@ auto Env::set(const Symbol &label, Val v) -> lptr {
   return push(label, v);
 }
 
-
-auto Env::split() -> Env {
-  auto new_env = Env(heap);
-  new_env.parent = this;
-  return new_env;
-}
-
 auto Env::mark() -> void {
 
 }

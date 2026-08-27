@@ -1,7 +1,8 @@
 #pragma once
+#include <memory>
 #include <string>
 #include <variant>
-#include "expr.h"
+#include <vector>
 #include "lptr.h"
 struct Val;
 
@@ -29,7 +30,17 @@ struct Cons {
   bool operator==(const Cons &) const = default;
 };
 
-using ValBase = std::variant<String, Symbol, Int, Nil, Cons>;
+struct Env;
+struct Closure {
+  std::shared_ptr<Env> env;
+  std::vector<Symbol> parameters;
+  lptr body;
+
+  auto arity() const -> int { return parameters.size(); }
+  bool operator==(const Closure &) const { return false; }
+};
+
+using ValBase = std::variant<String, Symbol, Int, Nil, Cons, Closure>;
 
 void PrintTo(const Val &val, std::ostream *os);
 

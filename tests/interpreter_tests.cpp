@@ -9,7 +9,7 @@ auto eval_one(Interpreter &interpreter, std::string_view src) -> Val {
   auto exprs = std::move(res.value());
   EXPECT_EQ(exprs.size(), 1);
   auto val = interpreter.read_in(exprs[0]);
-  return interpreter.eval(val);
+  return interpreter.eval(val, interpreter.global_env);
 }
 
 TEST(Interpreter, EqualOneOne) {
@@ -161,4 +161,11 @@ TEST(Interpreter, SetIf) {
            "hi)";
   auto lhs = eval_one(interpreter, src);
   EXPECT_EQ(lhs, Val{Symbol{"isthree"}});
+}
+
+TEST(Closure, MkLambaNilNil) {
+  Interpreter interpreter;
+  auto val = eval_one(interpreter, "(lambda () ())");
+  const Closure *closure = std::get_if<Closure>(&val);
+  EXPECT_TRUE(closure);
 }

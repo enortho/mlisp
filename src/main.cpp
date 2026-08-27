@@ -21,7 +21,7 @@ auto main(void) -> int {
   for (const auto &expr : exprs) {
     Val v = interpreter.read_in(expr);
     std::println("Expr: {}", expr);
-    Val evald = interpreter.eval(v);
+    Val evald = interpreter.eval(v, interpreter.global_env);
     std::println("Val: {}", evald.show());
   }
 

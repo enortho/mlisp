@@ -1,4 +1,5 @@
 #include "heap.h"
+#include <format>
 
 Heap::Heap() : memory{}, free_list{} {
 
@@ -36,4 +37,22 @@ auto Heap::sweep() -> void {
     }
     ++i;
   }
+}
+
+auto Heap::show_val(const Val &v) -> std::string {
+  if (const auto *cons = std::get_if<Cons>(&v)) {
+    return std::format("(cons {} {})", 
+      show_val(deref(cons->car)),
+      show_val(deref(cons->cdr)));
+  }
+  return v.show();
+}
+
+auto heap_show_val(Heap &h, const Val &val) -> std::string {
+  if (const auto *cons = std::get_if<Cons>(&val)) {
+    return std::format("(cons {} {})", 
+      heap_show_val(h, h.deref(cons->car)),
+      heap_show_val(h, h.deref(cons->cdr)));
+  }
+  return val.show();
 }

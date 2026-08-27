@@ -9,7 +9,9 @@ auto Val::show() const -> std::string {
     [](const String &s) { return std::format("(string {})", s.s); },
     [](const Symbol &s) { return std::format("(symbol {})", s.s); },
     [](const Nil &) { return std::string("nil"); },
-    [](const Cons &c) { return std::format("(cons {} {})", c.car(), c.cdr()); }
+    [](const Cons &c) { return std::format("(cons {} {})", c.car(), c.cdr()); },
+    [](const Closure &) { return std::string("<lambda>"); }
+
   }, *this);
 }
 

@@ -2,11 +2,12 @@
 #include "heap.h"
 #include "val.h"
 #include <map>
+#include <memory>
 #include <string>
 
 struct Env {
   Heap &heap;
-  Env *parent;
+  std::shared_ptr<Env> parent;
 
   std::map<std::string, lptr, std::less<>> bindings;
 
@@ -19,9 +20,6 @@ struct Env {
   auto push(const Symbol &label, Val) -> lptr;
   /** Override the nearest binding for the label, or push if there is none */
   auto set(const Symbol &label, Val) -> lptr;
-
-  /** Create a new environment with this as the parent */
-  auto split() -> Env;
 
   /** Set reachable=false on vals in the heap unreachable by this environment */
   auto mark() -> void;
