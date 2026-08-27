@@ -1,4 +1,5 @@
 #include "heap.h"
+#include "overloads.h"
 #include <format>
 
 Heap::Heap() : memory{}, free_list{} {
@@ -39,20 +40,45 @@ auto Heap::sweep() -> void {
   }
 }
 
-auto Heap::show_val(const Val &v) -> std::string {
+auto Heap::dprint(const Val &v) -> std::string {
   if (const auto *cons = std::get_if<Cons>(&v)) {
     return std::format("(cons {} {})", 
-      show_val(deref(cons->car)),
-      show_val(deref(cons->cdr)));
+      dprint(deref(cons->car)),
+      dprint(deref(cons->cdr)));
   }
   return v.show();
 }
 
-auto heap_show_val(Heap &h, const Val &val) -> std::string {
-  if (const auto *cons = std::get_if<Cons>(&val)) {
-    return std::format("(cons {} {})", 
-      heap_show_val(h, h.deref(cons->car)),
-      heap_show_val(h, h.deref(cons->cdr)));
-  }
-  return val.show();
+auto Heap::pprint(const Val &v) -> std::string {
+  return std::visit(overloads {
+    [](const Nil&) { return std::string("()"); },
+    [](const Int &i) { return std::format("{}", i.n); },
+    [](const String &s) { return std::format("\"{}\"", s.s); },
+    [&](const Symbol &s) { return s.s; },
+    [](const Closure &) { return std::string("<lambda>"); },
+    [&](const Cons &cons) { 
+      std::string s = std::format("({}", pprint(deref(cons.car)));
+      Val guy = deref(cons.cdr);
+      while (const auto *next = std::get_if<Cons>(&guy)) {
+        std::string cons_printed = pprint(deref(next->car));
+        s.push_back(' ');
+        s.append(cons_printed);
+        guy = deref(next->cdr);
+      }
+
+      if (const auto *_ = std::get_if<Nil>(&guy)) {
+        s.push_back(')');
+        return s;
+      }
+
+      s.push_back(' ');
+      s.push_back('.');
+      s.push_back(' ');
+      s.append(pprint(guy));
+      s.push_back(')');
+      return s;
+    }
+
+  }, v);
+  
 }

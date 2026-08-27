@@ -1,9 +1,11 @@
 #include "interpreter.h"
 #include "lptr.h"
+#include "parser.h"
 #include "overloads.h"
 #include <cassert>
 #include <format>
 #include <memory>
+#include <sstream>
 #include <stdexcept>
 #include <variant>
 
@@ -280,4 +282,52 @@ auto Interpreter::is_proper_list(const Val &v) -> bool {
     [&](const Cons &cons) { return is_proper_list(heap.deref(cons.cdr)); },
     [](const auto &) { return false; },
   }, v);
+}
+
+auto Interpreter::run_repl(std::istream &in, std::ostream &out, std::ostream &err) -> void {
+  std::string line;
+  std::println(out, "Welcome to MLisp! Enter forms below to evaluate them, or enter (quit) to exit:");
+  auto quit_expr = exprlist(SymbolE{"quit"});
+  while (true) {
+    std::print(out, "> ");
+    std::getline(in, line);
+    auto maybe_exprs = lex_parse(line);
+    if (!maybe_exprs.has_value()) {
+      std::println(err, "PARSE ERROR: {}", maybe_exprs.error());
+      continue;
+    }
+    auto exprs = std::move(maybe_exprs.value());
+    if (exprs.size() == 0) continue;
+    Val v;
+
+    bool stop_bc_errored = false;
+    for (const auto &expr : exprs) {
+      if (stop_bc_errored) break;
+      if (expr == quit_expr) return;
+      try {
+        v = eval(expr);
+        stop_bc_errored = false;
+      } catch (std::runtime_error e) {
+        std::println(err, "ERROR: {}", e.what());
+        stop_bc_errored = true;
+      }
+    }
+    if (stop_bc_errored) continue;
+    std::println(out, "{}", heap.pprint(v));
+  }
+}
+
+auto Interpreter::interpret(std::istream &src) -> Val {
+  std::ostringstream buffer;
+  buffer << src.rdbuf();
+  std::string src_string = buffer.str();
+  auto maybe_exprs = lex_parse(src_string);
+  if (!maybe_exprs.has_value()) throw std::runtime_error(maybe_exprs.error());
+  auto exprs = std::move(maybe_exprs.value());
+  if (exprs.size() == 0) return Val::nil;
+  Val v;
+  for (const auto &expr : exprs) {
+    v = eval(expr);
+  }
+  return v;
 }

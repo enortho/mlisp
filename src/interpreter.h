@@ -3,20 +3,23 @@
 #include "expr.h"
 #include "heap.h"
 #include "env.h"
+#include <istream>
 #include <memory>
 #include <optional>
+#include <ostream>
 
 struct Interpreter {
   Heap heap;
   std::shared_ptr<Env> global_env;
   
   Interpreter();
+  auto run_repl(std::istream &in, std::ostream &out, std::ostream &err) -> void;
+  
 
-  auto read_in(const Expr &) -> Val;
-
+  auto interpret(std::istream &src) -> Val;
   auto eval(Val &, const std::shared_ptr<Env> &) -> Val;
   auto eval(const Expr &) -> Val;
-
+  auto read_in(const Expr &) -> Val;
   auto val_equal(const Val &v1, const Val &v2) -> bool;
 
 private:

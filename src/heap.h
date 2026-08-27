@@ -13,7 +13,6 @@ struct Heap {
   auto alloc(Val) -> lptr;
   auto mark() -> void;
   auto sweep() -> void;
-  auto show_val(const Val&) -> std::string;
+  auto dprint(const Val&) -> std::string;
+  auto pprint(const Val&) -> std::string;
 };
-
-auto heap_show_val(const Heap &, Val) -> std::string;

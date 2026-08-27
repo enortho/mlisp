@@ -1,29 +1,21 @@
+#include <fstream>
 #include <iostream>
-#include <print>
-#include <string>
 #include "interpreter.h"
-#include "parser.h"
+#include <filesystem>
 
-auto main(void) -> int {
-  //std::string buffer{std::istreambuf_iterator<char>(std::cin), std::istreambuf_iterator<char>()};
+auto main(int argc, char *argv[]) -> int {
   Interpreter interpreter;
-  std::string buffer = "(equal 1 2)";
-  auto parse_result = lex_parse(buffer);
-
-  if (!parse_result.has_value()) {
-    std::println(std::cerr, "{}", parse_result.error());
-    exit(1);
+  if (argc == 1) {
+    interpreter.run_repl(std::cin, std::cout, std::cerr);
   }
-
-  std::vector<Expr> exprs = std::move(parse_result.value());
-
-
-  for (const auto &expr : exprs) {
-    Val v = interpreter.read_in(expr);
-    std::println("Expr: {}", expr);
-    Val evald = interpreter.eval(v, interpreter.global_env);
-    std::println("Val: {}", evald.show());
+  else if (argc == 2) {
+    auto filepath = std::filesystem::path(argv[1]);
+    std::ifstream fs{filepath};
+    if (!fs.is_open()) {
+      std::println(std::cerr, "ERROR: Cannot open file {}", filepath.string());
+      return 1;
+    }
+    interpreter.interpret(fs);
   }
-
   return 0;
 }
