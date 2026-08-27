@@ -77,6 +77,7 @@ auto Interpreter::eval(Val &val, const std::shared_ptr<Env> &env) -> Val {
       // now call the closure!
       return eval(heap.deref(closure->body), closure->env);
     }
+    throw std::runtime_error(std::format("{} is not a function", should_be_closure.show()));
   }
 
   return val;

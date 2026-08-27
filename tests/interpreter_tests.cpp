@@ -57,16 +57,16 @@ TEST(Interpreter, IfNilOneTwo) {
 TEST(Interpreter, Quote123) {
   Interpreter interpreter;
   auto evald_lhs = eval_one(interpreter, "(quote (1 2 3))");
-  
-  auto evald_rhs = interpreter.eval(exprlist(IntE{1}, IntE{2}, IntE{3}));
+  auto evald_rhs = eval_one(interpreter, "(cons 1 (cons 2 (cons 3 ())))");
   EXPECT_TRUE(interpreter.val_equal(evald_lhs, evald_rhs));
 }
 
 TEST(Interpreter, ConsNilNil) {
   Interpreter interpreter;
   auto evald_lhs = eval_one(interpreter, "(cons () ())");
-  auto evald_rhs = interpreter.eval(exprlist(NilE{}));
-  EXPECT_TRUE(interpreter.val_equal(evald_lhs, evald_rhs));
+  auto allocd_nil = interpreter.heap.alloc(Val::nil);
+  auto rhs = Val{Cons{allocd_nil,allocd_nil}};
+  EXPECT_TRUE(interpreter.val_equal(evald_lhs, rhs));
 }
 
 TEST(Interpreter, ReadInString) {
@@ -215,10 +215,67 @@ TEST(Closure, Counter2) {
     "(progn (set mkcounter (lambda () ((lambda (count) (lambda () (set count (cons 1 count)))) 0)))"
            "(set counter (mkcounter))"
            "(counter)"
-           "(counter))"
+           "(counter)"
            "(set counter (mkcounter))"
-           "(counter)";
+           "(counter)"
+           "(counter))";
   auto val = eval_one(interpreter, src);
-  auto rhs = eval_one(interpreter, "(cons 1 0)");
+  auto rhs = eval_one(interpreter, "(cons 1(cons 1 0))");
   EXPECT_TRUE(interpreter.val_equal(val, rhs));
+}
+
+TEST(Closure, ConsCounterWithDecrement) {
+  Interpreter interpreter;
+  auto src =
+    "(progn (set mkcons-of-fns (lambda () ((lambda (count) (cons (lambda () (set count (cons 1 count))) (lambda () (set count (cdr count))))) ())))"
+           "(set cons-of-fns (mkcons-of-fns))"
+           "(set increment (car cons-of-fns))"
+           "(set decrement (cdr cons-of-fns))"
+           "(cons (increment) (cons (increment) (cons (decrement) (cons (decrement) ())))))";
+  auto val = eval_one(interpreter, src);
+  auto answer =
+    "(progn (set zero ())"
+           "(set one (quote (1)))"
+           "(set two (quote (1 1)))"
+           "(cons one (cons two (cons one (cons zero ())))))";
+  auto rhs = eval_one(interpreter, answer);
+  EXPECT_TRUE(interpreter.val_equal(val, rhs));
+}
+
+TEST(Closure, ClosureAccessGlobalState) {
+  Interpreter interpreter;
+  auto src =
+    "(progn (set action (quote +))"
+           "(set mkcounter (lambda () ((lambda (count) (lambda () (if (equal action (quote +)) (set count (cons 1 count)) (if (equal action (quote -)) (set count (cdr count)) ())))) ())))"
+           "(set counter (mkcounter))"
+           "(set a (counter))"
+           "(set b (counter))"
+           "(set action (quote -))"
+           "(set c (counter))"
+           "(cons a (cons b (cons c ()))))";
+  auto lhs = eval_one(interpreter, src);
+  auto answer = 
+    "(progn (set zero ()) (set one (quote (1))) (set two (quote (1 1)))"
+           "(cons one (cons two (cons one ()))))";
+  auto rhs = eval_one(interpreter, answer);
+  EXPECT_TRUE(interpreter.val_equal(lhs, rhs));
+}
+
+TEST(Closure, ClosureIgnoreGlobalState) {
+  Interpreter interpreter;
+  auto src =
+    "(progn " // action is not set -> accessing it in the lambda gives nil, which is no-op
+           "(set mkcounter (lambda () ((lambda (count) (lambda () (if (equal action (quote +)) (set count (cons 1 count)) (if (equal action (quote -)) (set count (cdr count)) ())))) ())))"
+           "(set counter (mkcounter))"
+           "(set a (counter))"
+           "(set b (counter))"
+           "(set action (quote +))"
+           "(set c (counter))"
+           "(cons a (cons b (cons c ()))))";
+  auto lhs = eval_one(interpreter, src);
+  auto answer = 
+    "(progn (set zero ()) (set one (quote (1))) (set two (quote (1 1)))"
+           "(cons () (cons () (cons () ()))))";
+  auto rhs = eval_one(interpreter, answer);
+  EXPECT_TRUE(interpreter.val_equal(lhs, rhs));
 }
