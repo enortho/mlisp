@@ -55,8 +55,9 @@ auto Interpreter::eval(Val &val, const std::shared_ptr<Env> &env) -> Val {
   if (const auto *cons = std::get_if<Cons>(&val)) {
     if (!is_proper_list(val)) throw std::runtime_error("Form must be a proper list");
     // (<closure> arg1 arg2 arg3)
-    const auto &car = heap.deref(cons->car);
-    if (const auto *closure = std::get_if<Closure>(&car)) {
+    auto &car = heap.deref(cons->car);
+    auto should_be_closure = eval(car, env);
+    if (const auto *closure = std::get_if<Closure>(&should_be_closure)) {
       int remaining = closure->arity();
       int list_arg_index = 1;  // arg1
       int param_index = 0;
@@ -158,36 +159,23 @@ auto Interpreter::handle_special_forms(Val &v, const std::shared_ptr<Env> &env) 
         return evald;
       }
       else if (form->s == "lambda") {
-        auto tail = heap.deref(holds_form->cdr);
-        std::vector<Symbol> parameters;
-        if (const auto *arg_list = std::get_if<Cons>(&tail)) {
-          // read each car element of the arg list and expect them to be symbols
-          // stop when you hit nil
-          while (true) {
-            auto &car = heap.deref(arg_list->car);
-            if (const auto *arg = std::get_if<Symbol>(&car)) {
-              parameters.push_back(*arg);
-            } else {
-              throw std::runtime_error("Arguments must all be symbols!");
-            }
-            auto cdr = heap.deref(arg_list->cdr);
-            
-            if (const auto *tail = std::get_if<Cons>(&cdr)) {
-              arg_list = tail;
-            }
-            else if (const auto *_ = std::get_if<Nil>(&cdr)) {
-              break;
-            }
-            else {
-              throw std::runtime_error("Arguments must all be symbols!");
-            }
+        // (lambda (a1 a2 ... an) body)
+        const auto &maybe_args = get_nth(v, 1);
+        if (!maybe_args.has_value()) throw std::runtime_error("lambda missing args list");
+        Val args = maybe_args.value().get();
+        if (!is_proper_list(args)) throw std::runtime_error("lambda args must be nil-terminated list");
+        std::vector<Symbol> params;
+        while (const auto *current = std::get_if<Cons>(&args)) {
+          const auto &should_be_symbol = heap.deref(current->car);
+          if (const auto *symbol = std::get_if<Symbol>(&should_be_symbol)) {
+            params.push_back(*symbol);
+            args = heap.deref(current->cdr);
+          } else {
+            throw std::runtime_error("lambda args must all be symbols");
           }
         }
-        else if (const auto *_ = std::get_if<Nil>(&tail)) {}
-        else {
-          throw std::runtime_error("Args must be a list!");
-        }
-
+        // should get caught by is_proper_list above
+        if (!std::holds_alternative<Nil>(args)) throw std::runtime_error("lambda args are not nil-terminated");
         // now we have parameters built
 
         // capture the body as well! (pretend it only has 1 form)
@@ -202,7 +190,7 @@ auto Interpreter::handle_special_forms(Val &v, const std::shared_ptr<Env> &env) 
 
         return Val{Closure{ 
           .env = new_env, 
-          .parameters = std::move(parameters), 
+          .parameters = std::move(params),
           .body = body_ptr
         }};
       }
@@ -274,7 +262,7 @@ auto Interpreter::get_sf_3args(Val &v) -> std::optional<std::tuple<Symbol&, Val&
 auto Interpreter::get_nth(Val &v, int n) -> std::optional<std::reference_wrapper<Val>> {
   assert(n >= 0);
   Val thing = v;
-  if (auto *cons = std::get_if<Cons>(&v)) {
+  while (auto *cons = std::get_if<Cons>(&thing)) {
     if (n == 0) {
       auto &car = heap.deref(cons->car);
       return {std::ref(car)};

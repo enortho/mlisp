@@ -168,4 +168,57 @@ TEST(Closure, MkLambaNilNil) {
   auto val = eval_one(interpreter, "(lambda () ())");
   const Closure *closure = std::get_if<Closure>(&val);
   EXPECT_TRUE(closure);
+  std::vector<Symbol> params{};
+  EXPECT_EQ(closure->parameters, params);
+  EXPECT_EQ(interpreter.heap.deref(closure->body), Val::nil);
+}
+
+TEST(Closure, CallLambaNilNil) {
+  Interpreter interpreter;
+  auto val = eval_one(interpreter, "((lambda () ()))");
+  EXPECT_EQ(val, Val::nil);
+}
+
+TEST(Closure, CallLambdaNil1) {
+  Interpreter interpreter;
+  auto val = eval_one(interpreter, "((lambda () 1))");
+  EXPECT_EQ(val, Val{Int{1}});
+}
+
+TEST(Closure, CallIdentity1) {
+  Interpreter interpreter;
+  auto val = eval_one(interpreter, "((lambda (x) x) 1)");
+  EXPECT_EQ(val, Val{Int{1}});
+}
+
+TEST(Closure, CallLambdaDoACar) {
+  Interpreter interpreter;
+  auto val = eval_one(interpreter, "((lambda (thing) (car thing)) (cons (quote hi) \"hi\"))");
+  EXPECT_EQ(val, Val{Symbol{"hi"}});
+}
+
+TEST(Closure, Counter) {
+  Interpreter interpreter;
+  auto src =
+    "(progn (set mkcounter (lambda () ((lambda (count) (lambda () (set count (cons 1 count)))) 0)))"
+           "(set counter (mkcounter))"
+           "(counter)"
+           "(counter))";
+  auto val = eval_one(interpreter, src);
+  auto rhs = eval_one(interpreter, "(cons 1 (cons 1 0))");
+  EXPECT_TRUE(interpreter.val_equal(val, rhs));
+}
+
+TEST(Closure, Counter2) {
+  Interpreter interpreter;
+  auto src =
+    "(progn (set mkcounter (lambda () ((lambda (count) (lambda () (set count (cons 1 count)))) 0)))"
+           "(set counter (mkcounter))"
+           "(counter)"
+           "(counter))"
+           "(set counter (mkcounter))"
+           "(counter)";
+  auto val = eval_one(interpreter, src);
+  auto rhs = eval_one(interpreter, "(cons 1 0)");
+  EXPECT_TRUE(interpreter.val_equal(val, rhs));
 }
