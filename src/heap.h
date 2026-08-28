@@ -1,10 +1,10 @@
 #pragma once
 #include "val.h"
 #include <unordered_set>
-#include <vector>
+#include <deque>
 
 struct Heap {
-  std::vector<Val> memory;
+  std::deque<Val> memory;
   std::unordered_set<int> free_list;
   
   Heap();
@@ -12,10 +12,14 @@ struct Heap {
   auto deref(lptr) -> Val &;
   auto alloc(Val) -> lptr;
   auto mark() -> void;
+  auto mark_as_reachable(lptr) -> void;
+  auto mark_as_reachable(Env &) -> void;
   auto sweep() -> void;
   
   auto dprint(const Val&) -> std::string;
   auto pprint(const Val&) -> std::string;
 
-  auto display_memory_usage() -> std::string;
+  auto display_memory_usage() const -> std::string;
+  auto total_slots() const -> size_t;
+  auto used_slots() const -> size_t;
 };

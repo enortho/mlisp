@@ -1,6 +1,8 @@
 #include "heap.h"
 #include "overloads.h"
 #include <format>
+#include <stdexcept>
+#include "env.h"
 
 Heap::Heap() : memory{}, free_list{} {
 
@@ -32,9 +34,19 @@ auto Heap::mark() -> void {
 }
 
 auto Heap::sweep() -> void {
-  for (int i{0}; const auto &val : memory) {
+  for (int i{0}; auto &val : memory) {
     if (!val.reachable) {
       free_list.insert(i);
+      if (std::holds_alternative<Closure>(val)){
+        // ugliness: closures use shared_ptrs instead of my own heap thing to manage the nested environments.
+        // so we actually need to more properly delete the val to actually lower the ref_count if we want
+        // a hope of freeing the memory (im still not sure if shared_ptr is correct to manage the environments or if
+        // we can get into a circular mess with that or not. bleh.)
+        // - think this doesnt really matter that much actually since it will be cleaned up when
+        //   it gets overriden by a later allocation, but its probably nicer/easier to debug if they are 
+        //   destroyed sooner rather than later
+        val = Val::nil;
+      }
     }
     ++i;
   }
@@ -71,9 +83,7 @@ auto Heap::pprint(const Val &v) -> std::string {
         return s;
       }
 
-      s.push_back(' ');
-      s.push_back('.');
-      s.push_back(' ');
+      s.append(" . ");
       s.append(pprint(guy));
       s.push_back(')');
       return s;
@@ -83,8 +93,47 @@ auto Heap::pprint(const Val &v) -> std::string {
   
 }
 
-auto Heap::display_memory_usage() -> std::string {
-  auto total = memory.size();
-  auto used = memory.size() - free_list.size();
-  return std::format("Total Slots: {} | Used Slots: {}", total, used);
+auto Heap::total_slots() const -> size_t {
+  return memory.size();
+}
+auto Heap::used_slots() const -> size_t {
+  return memory.size() - free_list.size();
+}
+
+auto Heap::display_memory_usage() const -> std::string {
+  auto total = total_slots();
+  auto used = used_slots();
+  return std::format("Total Slots: {} | Used Slots: {} | #Envs: {}", total, used, Env::TOTAL_COUNT);
+}
+
+auto Heap::mark_as_reachable(lptr ptr) -> void {
+  if (ptr.is_null()) return;
+  Val &val = deref(ptr);
+  if (val.reachable) throw std::runtime_error("CYCLE DETECTED!!");
+  val.reachable = true;
+
+  std::visit(overloads {
+    [&](const Nil &) { },
+    [&](const Int &) { },
+    [&](const Symbol &) { },
+    [&](const String &) { },
+    [&](const Cons &cons) { 
+      mark_as_reachable(cons.car);
+      mark_as_reachable(cons.cdr);
+    },
+    [&](Closure &closure) {
+      mark_as_reachable(closure.body);
+      mark_as_reachable(*closure.env);
+    }
+  }, val);
+}
+
+auto Heap::mark_as_reachable(Env &env) -> void {
+  for (auto it = env.bindings.begin(); it != env.bindings.end(); ++it) {
+    auto &lptr = it->second;
+    mark_as_reachable(lptr);
+   }
+  
+  if (env.parent != nullptr)
+    mark_as_reachable(*env.parent);
 }

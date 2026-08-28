@@ -23,6 +23,8 @@ struct Interpreter {
   auto read_in(const Expr &) -> Val;
   auto val_equal(const Val &v1, const Val &v2) -> bool;
 
+  auto gc() -> void;
+
 private:
   auto handle_special_forms(Val &v, const std::shared_ptr<Env> &) -> std::optional<Val>;  
   auto get_sf_1args(Val &v) -> std::optional<std::tuple<Symbol&, Val&>>;

@@ -289,6 +289,7 @@ auto Interpreter::run_repl(std::istream &in, std::ostream &out, std::ostream &er
   std::println(out, "Welcome to MLisp! Enter forms below to evaluate them, or enter (quit) to exit:");
   auto quit_expr = exprlist(SymbolE{"quit"});
   while (true) {
+    gc();
     if (show_memory_diagnostics) {
       std::println(out, "DEBUG: {}", heap.display_memory_usage());
     }
@@ -333,4 +334,10 @@ auto Interpreter::interpret(std::istream &src) -> Val {
     v = eval(expr);
   }
   return v;
+}
+
+auto Interpreter::gc() -> void {
+  heap.mark(); // mark all as unreachable
+  heap.mark_as_reachable(*global_env);
+  heap.sweep();  // take all that are still unreachable and add them to the free list
 }

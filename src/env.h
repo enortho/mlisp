@@ -6,12 +6,15 @@
 #include <string>
 
 struct Env {
+  // count how many there are globally, for debugging
+  static int TOTAL_COUNT; 
   Heap &heap;
   std::shared_ptr<Env> parent;
 
   std::map<std::string, lptr, std::less<>> bindings;
 
   Env(Heap &);
+  ~Env();
 
   /** Find the nearest binding */
   auto lookup(const Symbol &label) -> Val;
@@ -20,7 +23,4 @@ struct Env {
   auto push(const Symbol &label, Val) -> lptr;
   /** Override the nearest binding for the label, or push if there is none */
   auto set(const Symbol &label, Val) -> lptr;
-
-  /** Set reachable=false on vals in the heap unreachable by this environment */
-  auto mark() -> void;
 };

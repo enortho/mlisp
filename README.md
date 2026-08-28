@@ -36,7 +36,6 @@ Then, you can find the executable at `./build/mlisp` and the test executable at 
 
 
 # Todo
-- Garbage Collection
 - Cleanup evaluation code (make it more modular, easier to parse & add new special forms)
 - Quotes (both ' and `) and dot (.) syntax for specifying literals
   - maybe `list` needs to be a special form for this

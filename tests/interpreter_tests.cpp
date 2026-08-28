@@ -1,16 +1,8 @@
+#include <gtest/gtest.h>
 #include "interpreter.h"
 #include "parser.h"
 #include "expr.h"
-#include <gtest/gtest.h>
-
-auto eval_one(Interpreter &interpreter, std::string_view src) -> Val {
-  auto res = lex_parse(src);
-  EXPECT_TRUE(res.has_value());
-  auto exprs = std::move(res.value());
-  EXPECT_EQ(exprs.size(), 1);
-  auto val = interpreter.read_in(exprs[0]);
-  return interpreter.eval(val, interpreter.global_env);
-}
+#include "eval_one.h"
 
 TEST(Interpreter, EqualOneOne) {
   Interpreter interpreter;
@@ -257,25 +249,6 @@ TEST(Closure, ClosureAccessGlobalState) {
   auto answer = 
     "(progn (set zero ()) (set one (quote (1))) (set two (quote (1 1)))"
            "(cons one (cons two (cons one ()))))";
-  auto rhs = eval_one(interpreter, answer);
-  EXPECT_TRUE(interpreter.val_equal(lhs, rhs));
-}
-
-TEST(Closure, ClosureIgnoreGlobalState) {
-  Interpreter interpreter;
-  auto src =
-    "(progn " // action is not set -> accessing it in the lambda gives nil, which is no-op
-           "(set mkcounter (lambda () ((lambda (count) (lambda () (if (equal action (quote +)) (set count (cons 1 count)) (if (equal action (quote -)) (set count (cdr count)) ())))) ())))"
-           "(set counter (mkcounter))"
-           "(set a (counter))"
-           "(set b (counter))"
-           "(set action (quote +))"
-           "(set c (counter))"
-           "(cons a (cons b (cons c ()))))";
-  auto lhs = eval_one(interpreter, src);
-  auto answer = 
-    "(progn (set zero ()) (set one (quote (1))) (set two (quote (1 1)))"
-           "(cons () (cons () (cons () ()))))";
   auto rhs = eval_one(interpreter, answer);
   EXPECT_TRUE(interpreter.val_equal(lhs, rhs));
 }

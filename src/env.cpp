@@ -1,6 +1,13 @@
 #include "env.h"
 
-Env::Env(Heap &heap) : heap{heap}, parent{nullptr} {}
+int Env::TOTAL_COUNT = 0;
+Env::Env(Heap &heap) : heap{heap}, parent{nullptr} {
+  ++Env::TOTAL_COUNT;
+}
+
+Env::~Env() {
+  --Env::TOTAL_COUNT;
+}
 
 auto Env::lookup(const Symbol &label) -> Val {
   auto it = bindings.find(label.s);
@@ -43,8 +50,4 @@ auto Env::set(const Symbol &label, Val v) -> lptr {
     return parent->set(label, v);
   }
   return push(label, v);
-}
-
-auto Env::mark() -> void {
-
 }
