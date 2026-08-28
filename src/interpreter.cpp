@@ -27,7 +27,6 @@ auto Interpreter::read_in(const Expr &expr) -> Val {
   }, expr);
 }
 
-
 auto Interpreter::val_equal(const Val &v1, const Val &v2) -> bool {
   // regular == should work as needed for non-cons values
   // for cons values chase the references
@@ -46,7 +45,9 @@ auto Interpreter::val_equal(const Val &v1, const Val &v2) -> bool {
 
 auto Interpreter::eval(Val &val, const std::shared_ptr<Env> &env) -> Val {
   if (auto *symbol = std::get_if<Symbol>(&val)) {
-    return env->lookup(*symbol);
+    lptr ref = env->lookup_ref(*symbol);
+    if (ref == lptr::null) throw std::runtime_error(std::format("{} is unbound", symbol->s));
+    return heap.deref(ref);
   }
   
   auto maybe_special_form_result = handle_special_forms(val, env);
@@ -120,11 +121,24 @@ auto Interpreter::handle_special_forms(Val &v, const std::shared_ptr<Env> &env) 
     }
     else if (form.s == "set") {
       if (const auto *label = std::get_if<Symbol>(&arg1)) {
+        if (!env->is_bound(*label)) {
+          throw std::runtime_error(std::format("{} is not bound yet. Call define first.", label->s));
+        }
         auto evald_a2 = eval(arg2, env);
         env->set(*label, evald_a2);
         return evald_a2;
       }
       throw std::runtime_error("Set requires a symbol as the first argument!");
+    }
+    else if (form.s == "define") {
+      if (const auto *label = std::get_if<Symbol>(&arg1)) {
+        if (env->is_bound(*label)) {
+          throw std::runtime_error(std::format("{} is already bound. Use set instead.", label->s));
+        }
+        auto evald_a2 = eval(arg2, env);
+        env->set(*label, evald_a2);
+        return evald_a2;
+      }
     }
   }
   else if (auto maybe_sf1 = get_sf_1args(v)) {

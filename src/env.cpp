@@ -33,6 +33,10 @@ auto Env::lookup_ref(const Symbol &label) -> lptr {
   return lptr::null;
 }
 
+auto Env::is_bound(const Symbol &label) -> bool {
+  return bindings.contains(label.s) || (parent && parent->is_bound(label));
+}
+
 auto Env::push(const Symbol &label, Val v) -> lptr {
   lptr ptr = heap.alloc(v);
   bindings.insert_or_assign(label.s, ptr);

@@ -51,4 +51,5 @@ Then, you can find the executable at `./build/mlisp` and the test executable at 
 - Allow multiline inputs for the REPL
 - Rest parameters (maybe `(lambda (a b . rest) ..))` is the syntax for that)
 - Allow multiple forms to be in a `lambda` body (maybe wrap them in an implicit `progn`)
+- Symbol interning
 

@@ -49,7 +49,7 @@ TEST(GC, Clobber1) {
   Interpreter interpreter;
   auto initial = interpreter.heap.used_slots();
   // had issue before when gc was over eager and hi would "ttt"
-  auto val = eval_one(interpreter, "(progn (set hi 1) (cons \"ttt\" 2) hi)");
+  auto val = eval_one(interpreter, "(progn (define hi 1) (cons \"ttt\" 2) hi)");
   interpreter.gc();
   auto after = interpreter.heap.used_slots();
   EXPECT_EQ(initial + 1, after);

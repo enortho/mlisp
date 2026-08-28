@@ -113,16 +113,16 @@ TEST(Interpreter, CdrConsab) {
   EXPECT_EQ(lhs, rhs);
 }
 
-TEST(Interpreter, SetHi3) {
+TEST(Interpreter, DefineHi3) {
   Interpreter interpreter;
-  auto lhs = eval_one(interpreter, "(progn (set hi 3) hi)");
+  auto lhs = eval_one(interpreter, "(progn (define hi 3) hi)");
   auto rhs = Val{Int{3}};
   EXPECT_EQ(lhs, rhs);
 }
 
-TEST(Interpreter, SetHiHello) {
+TEST(Interpreter, DefineHiHello) {
   Interpreter interpreter;
-  auto lhs = eval_one(interpreter, "(set hi (quote hello))");
+  auto lhs = eval_one(interpreter, "(define hi (quote hello))");
   auto rhs = Val{Symbol{"hello"}};
   EXPECT_EQ(lhs, rhs);
 }
@@ -130,7 +130,7 @@ TEST(Interpreter, SetHiHello) {
 TEST(Interpreter, LazyTrueIf) {
   Interpreter interpreter;
   auto src = 
-    "(progn (set hi 2)"
+    "(progn (define hi 2)"
            "(if 1 hi (set hi 28)))";
   auto lhs = eval_one(interpreter, src);
   EXPECT_EQ(lhs, Val{Int{2}});
@@ -139,7 +139,7 @@ TEST(Interpreter, LazyTrueIf) {
 TEST(Interpreter, LazyFalseIf) {
   Interpreter interpreter;
   auto src =
-    "(progn (set hi 2)"
+    "(progn (define hi 2)"
            "(if () (set hi 19) hi))";
   auto lhs = eval_one(interpreter, src);
   EXPECT_EQ(lhs, Val{Int{2}});
@@ -148,7 +148,7 @@ TEST(Interpreter, LazyFalseIf) {
 TEST(Interpreter, SetIf) {
   Interpreter interpreter;
   auto src = 
-    "(progn (set hi 3)"
+    "(progn (define hi 3)"
            "(set hi (if (equal hi 3) (quote isthree) (quote isntthree)))"
            "hi)";
   auto lhs = eval_one(interpreter, src);
@@ -192,8 +192,8 @@ TEST(Closure, CallLambdaDoACar) {
 TEST(Closure, Counter) {
   Interpreter interpreter;
   auto src =
-    "(progn (set mkcounter (lambda () ((lambda (count) (lambda () (set count (cons 1 count)))) 0)))"
-           "(set counter (mkcounter))"
+    "(progn (define mkcounter (lambda () ((lambda (count) (lambda () (set count (cons 1 count)))) 0)))"
+           "(define counter (mkcounter))"
            "(counter)"
            "(counter))";
   auto val = eval_one(interpreter, src);
@@ -204,8 +204,8 @@ TEST(Closure, Counter) {
 TEST(Closure, Counter2) {
   Interpreter interpreter;
   auto src =
-    "(progn (set mkcounter (lambda () ((lambda (count) (lambda () (set count (cons 1 count)))) 0)))"
-           "(set counter (mkcounter))"
+    "(progn (define mkcounter (lambda () ((lambda (count) (lambda () (set count (cons 1 count)))) 0)))"
+           "(define counter (mkcounter))"
            "(counter)"
            "(counter)"
            "(set counter (mkcounter))"
@@ -219,16 +219,16 @@ TEST(Closure, Counter2) {
 TEST(Closure, ConsCounterWithDecrement) {
   Interpreter interpreter;
   auto src =
-    "(progn (set mkcons-of-fns (lambda () ((lambda (count) (cons (lambda () (set count (cons 1 count))) (lambda () (set count (cdr count))))) ())))"
-           "(set cons-of-fns (mkcons-of-fns))"
-           "(set increment (car cons-of-fns))"
-           "(set decrement (cdr cons-of-fns))"
+    "(progn (define mkcons-of-fns (lambda () ((lambda (count) (cons (lambda () (set count (cons 1 count))) (lambda () (set count (cdr count))))) ())))"
+           "(define cons-of-fns (mkcons-of-fns))"
+           "(define increment (car cons-of-fns))"
+           "(define decrement (cdr cons-of-fns))"
            "(cons (increment) (cons (increment) (cons (decrement) (cons (decrement) ())))))";
   auto val = eval_one(interpreter, src);
   auto answer =
-    "(progn (set zero ())"
-           "(set one (quote (1)))"
-           "(set two (quote (1 1)))"
+    "(progn (define zero ())"
+           "(define one (quote (1)))"
+           "(define two (quote (1 1)))"
            "(cons one (cons two (cons one (cons zero ())))))";
   auto rhs = eval_one(interpreter, answer);
   EXPECT_TRUE(interpreter.val_equal(val, rhs));
@@ -237,17 +237,17 @@ TEST(Closure, ConsCounterWithDecrement) {
 TEST(Closure, ClosureAccessGlobalState) {
   Interpreter interpreter;
   auto src =
-    "(progn (set action (quote +))"
-           "(set mkcounter (lambda () ((lambda (count) (lambda () (if (equal action (quote +)) (set count (cons 1 count)) (if (equal action (quote -)) (set count (cdr count)) ())))) ())))"
-           "(set counter (mkcounter))"
-           "(set a (counter))"
-           "(set b (counter))"
+    "(progn (define action (quote +))"
+           "(define mkcounter (lambda () ((lambda (count) (lambda () (if (equal action (quote +)) (set count (cons 1 count)) (if (equal action (quote -)) (set count (cdr count)) ())))) ())))"
+           "(define counter (mkcounter))"
+           "(define a (counter))"
+           "(define b (counter))"
            "(set action (quote -))"
-           "(set c (counter))"
+           "(define c (counter))"
            "(cons a (cons b (cons c ()))))";
   auto lhs = eval_one(interpreter, src);
   auto answer = 
-    "(progn (set zero ()) (set one (quote (1))) (set two (quote (1 1)))"
+    "(progn (define zero ()) (define one (quote (1))) (define two (quote (1 1)))"
            "(cons one (cons two (cons one ()))))";
   auto rhs = eval_one(interpreter, answer);
   EXPECT_TRUE(interpreter.val_equal(lhs, rhs));
