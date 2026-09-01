@@ -1,7 +1,9 @@
 #pragma once
 #include "val.h"
 #include <unordered_set>
-#include <deque>
+// deque has fast random access, fast pushing at either end,
+// less moving than vector, and don't care if vals are consecutive in memory or not
+#include <deque> 
 
 struct Heap {
   std::deque<Val> memory;

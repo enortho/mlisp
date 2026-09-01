@@ -109,7 +109,7 @@ auto Heap::display_memory_usage() const -> std::string {
 auto Heap::mark_as_reachable(lptr ptr) -> void {
   if (ptr.is_null()) return;
   Val &val = deref(ptr);
-  if (val.reachable) throw std::runtime_error("CYCLE DETECTED!!");
+  if (val.reachable) return; // this node was already marked reachable
   val.reachable = true;
 
   std::visit(overloads {
