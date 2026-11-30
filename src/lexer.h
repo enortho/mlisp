@@ -24,8 +24,11 @@ struct SymbolL {
   std::string s;
   bool operator==(const SymbolL&) const = default;
 };
+struct Quote {
+  bool operator==(const Quote&) const = default;
+};
 
-using TokenBase = std::variant<LParen, RParen, IntL, StringL, SymbolL>;
+using TokenBase = std::variant<LParen, RParen, IntL, StringL, SymbolL, Quote>;
 
 struct Token : TokenBase {
   using TokenBase::variant;

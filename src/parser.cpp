@@ -1,6 +1,7 @@
 #include "parser.h"
 #include "expr.h"
 #include "lexer.h"
+#include "overloads.h"
 #include <expected>
 #include <memory>
 #include <span>
@@ -41,6 +42,9 @@ struct Parser {
     } else if (std::holds_alternative<LParen>(t)) {
       skip();
       return parse_tail();
+    } else if (std::holds_alternative<Quote>(t)) {
+      skip();
+      // do somethinggg
     } else if (std::holds_alternative<RParen>(t)) {
       return std::unexpected(std::format("{}:{}: Unterminated )", t.line, t.col));
     }

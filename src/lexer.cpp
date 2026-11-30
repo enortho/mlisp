@@ -50,11 +50,20 @@ struct Lexer {
 
 auto Token::show() const -> std::string {
   return std::visit(overloads{
-      [&](const LParen &) { return std::format("(lparen{}.{})", line, col); },
+  [&](const LParen &) { return std::format("(lparen{}.{})", line, col); },
       [&](const RParen &) { return std::format("(rparen{}.{})", line, col); },
-      [&](const IntL &l) { return std::format("(int{}.{} {})", line, col, l.n); },
-      [&](const SymbolL &l) { return std::format("(symbol{}.{} {})", line, col, l.s); },
-      [&](const StringL &l) { return std::format("(string{}.{} {})", line, col, l.s); },
+      [&](const IntL &l) {
+        return std::format("(int{}.{} {})", line, col, l.n);
+      },
+      [&](const SymbolL &l) {
+        return std::format("(symbol{}.{} {})", line, col, l.s);
+      },
+      [&](const StringL &l) {
+        return std::format("(string{}.{} {})", line, col, l.s);
+      },
+      [&](const Comma &) {
+        return std::format("(comma{}.{})", line, col);
+      }
     }, *this);
 }
 
@@ -79,12 +88,14 @@ auto lex(std::string_view src) -> std::expected<std::vector<Token>, std::string>
     int start_col = l.col;
     char c = l.peek();
     if (c == '(') {
-      vals.emplace_back(Token(start_line, start_col, LParen{}));
+      vals.emplace_back(start_line, start_col, LParen{});
       l.skip();
     }
     else if (c == ')') {
-      vals.emplace_back(Token(start_line, start_col, RParen{}));
+      vals.emplace_back(start_line, start_col, RParen{});
       l.skip();
+    } else if (c == '\'') {
+      vals.emplace_back(start_line, start_col, Quote{});
     } else if (c == '"') {
       l.skip();
 
@@ -101,7 +112,7 @@ auto lex(std::string_view src) -> std::expected<std::vector<Token>, std::string>
       if (l.done() && c != '"') {
         return std::unexpected(std::format("StringE at {}:{} unclosed", start_line, start_col));
       }
-      vals.emplace_back(Token(start_line, start_col, StringL(std::move(s))));
+      vals.emplace_back(start_line, start_col, StringL(std::move(s)));
     } else if (is_numeric(c)) {
       std::string int_str;
 
@@ -111,7 +122,7 @@ auto lex(std::string_view src) -> std::expected<std::vector<Token>, std::string>
       }
 
       int n = std::stoi(int_str);
-      vals.push_back(Token(start_line, start_col, IntL(n)));
+      vals.emplace_back(start_line, start_col, IntL(n));
     } else if (!is_whitespace(c)) {
 
       std::string symbol;
@@ -120,7 +131,7 @@ auto lex(std::string_view src) -> std::expected<std::vector<Token>, std::string>
         l.skip();
       }
 
-      vals.push_back(Token(start_line, start_col, SymbolL(std::move(symbol))));
+      vals.emplace_back(start_line, start_col, SymbolL(std::move(symbol)));
     }
   }
 
