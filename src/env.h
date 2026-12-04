@@ -8,7 +8,7 @@
 struct Env {
   // count how many there are globally, for debugging
   static int TOTAL_COUNT; 
-  Heap &heap;
+  Heap &heap; // borrow it from the interpreter! not sure if this will bite me later
   std::shared_ptr<Env> parent;
 
   std::map<std::string, lptr, std::less<>> bindings;

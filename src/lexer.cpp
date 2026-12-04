@@ -61,8 +61,8 @@ auto Token::show() const -> std::string {
       [&](const StringL &l) {
         return std::format("(string{}.{} {})", line, col, l.s);
       },
-      [&](const Comma &) {
-        return std::format("(comma{}.{})", line, col);
+      [&](const Quote &) {
+        return std::format("(quote{}.{})", line, col);
       }
     }, *this);
 }

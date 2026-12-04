@@ -1,5 +1,8 @@
 #pragma once
 
+/** "lisp pointer"
+  * a pointer to a lisp value in the lisp heap
+  */
 struct lptr {
   const static lptr null;
   int i;

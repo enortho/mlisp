@@ -11,6 +11,10 @@ Heap::Heap() : memory{}, free_list{} {
 auto Heap::deref(lptr ptr) -> Val & {
   return memory.at(ptr());
 }
+auto Heap::deref(lptr ptr) const -> const Val & {
+
+  return memory.at(ptr());
+}
 
 auto Heap::alloc(Val v) -> lptr {
   int index_placed_at;
@@ -61,13 +65,14 @@ auto Heap::dprint(const Val &v) -> std::string {
   return v.show();
 }
 
-auto Heap::pprint(const Val &v) -> std::string {
+auto Heap::pprint(const Val &v) const -> std::string {
   return std::visit(overloads {
     [](const Nil&) { return std::string("()"); },
     [](const Int &i) { return std::format("{}", i.n); },
     [](const String &s) { return std::format("\"{}\"", s.s); },
     [&](const Symbol &s) { return s.s; },
     [](const Closure &) { return std::string("<lambda>"); },
+    [](const PrimitiveFn &) { return std::string("<lambda>"); },
     [&](const Cons &cons) { 
       std::string s = std::format("({}", pprint(deref(cons.car)));
       Val guy = deref(cons.cdr);
@@ -106,6 +111,19 @@ auto Heap::display_memory_usage() const -> std::string {
   return std::format("Total Slots: {} | Used Slots: {} | #Envs: {}", total, used, Env::TOTAL_COUNT);
 }
 
+auto Heap::value_equal(const Val &v1, const Val &v2) -> bool {
+  if (v1 == v2) return true;
+  if (const Cons *c1 = std::get_if<Cons>(&v1)) {
+    if (const Cons *c2 = std::get_if<Cons>(&v2)) {
+      bool cars_equal = value_equal(deref(c1->car), deref(c2->car));
+      if (!cars_equal) return false;
+      return value_equal(deref(c1->cdr), deref(c2->cdr)); // hope theres no circular lptr references!
+    }
+    return false;
+  }
+  return false;
+}
+
 auto Heap::mark_as_reachable(lptr ptr) -> void {
   if (ptr.is_null()) return;
   Val &val = deref(ptr);
@@ -124,7 +142,8 @@ auto Heap::mark_as_reachable(lptr ptr) -> void {
     [&](Closure &closure) {
       mark_as_reachable(closure.body);
       mark_as_reachable(*closure.env);
-    }
+    },
+    [&](PrimitiveFn &) {}
   }, val);
 }
 

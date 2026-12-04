@@ -1,0 +1,63 @@
+#include "primitive.h"
+#include "env.h"
+#include "format"
+
+auto Primitive::equal(std::span<const Val> args, Env &env) -> Val {
+  if (args.empty()) {
+    return Val{Symbol{"t"}};
+  }
+ const Val &first = args.at(0);
+  auto n = args.size();
+  for (size_t i = 1; i < n; ++i) {
+    if (!env.heap.value_equal(first, args[i])) {
+      return Val{Nil{}};
+    }
+  }
+  return Val{Symbol{"t"}};
+}
+
+auto Primitive::cons(std::span<const Val> args, Env &env) -> Val {
+  if (args.size() != 2) {
+    throw std::runtime_error("cons requires 2 args!");
+  }
+  return Val{Cons {
+    .car = env.heap.alloc(args.at(0)),
+    .cdr = env.heap.alloc(args.at(1)),
+  }};
+}
+
+auto Primitive::car(std::span<const Val> args, Env &env) -> Val {
+  if(args.size() != 1) {
+    throw std::runtime_error("car requires 1 arg");
+  }
+  const Val &should_be_cons = args.at(0);
+  if (const Cons *cons = std::get_if<Cons>(&should_be_cons)) {
+    return env.heap.deref(cons->car);
+  }
+  throw std::runtime_error(std::format("car requires a cons, got {}", env.heap.pprint(should_be_cons)));
+}
+
+auto Primitive::cdr(std::span<const Val> args, Env &env) -> Val {
+  if (args.size() != 1) {
+    throw std::runtime_error("cdr requires 1 arg");
+  }
+  const Val &should_be_cons = args.at(0);
+  if (const Cons *cons = std::get_if<Cons>(&should_be_cons)) {
+    return env.heap.deref(cons->cdr);
+  }
+  throw std::runtime_error(std::format("cdr requires a cons, got {}", env.heap.pprint(should_be_cons)));
+}
+
+auto Primitive::or_(std::span<const Val> args, Env &) -> Val {
+  for (const Val &arg : args) {
+    if (!arg.is_nil()) return Symbol{"t"};
+  }
+  return Nil{};
+}
+
+auto Primitive::and_(std::span<const Val> args, Env &) -> Val {
+  for (const Val &arg : args) {
+    if (arg.is_nil()) return Nil{};
+  }
+  return Symbol{"t"};
+}

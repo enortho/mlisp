@@ -1,30 +1,47 @@
 #include "interpreter.h"
 #include "lptr.h"
 #include "parser.h"
+#include "primitive.h"
+#include "specialform.h"
 #include "overloads.h"
+#include "val.h"
 #include <cassert>
 #include <format>
 #include <memory>
+#include <span>
 #include <sstream>
 #include <stdexcept>
 #include <variant>
 
 Interpreter::Interpreter() 
   : heap{}, 
-    global_env{std::make_shared<Env>(this->heap)} {}
+    global_env{std::make_shared<Env>(this->heap)} {
+      bind_primitives();
+    }
 
 auto Interpreter::read_in(const Expr &expr) -> Val {
-  return std::visit(overloads {
-    [](const NilE &) { return Val{Nil{}}; },
-    [](const IntE &i) { return Val{Int{i.n}}; },
-    [](const SymbolE &s) { return Val{Symbol(s.s)}; },
-    [](const StringE &s) { return Val{String(s.s)};},
+  return std::visit(overloads{
+      [](const NilE &) { return Val{Nil{}}; },
+      [](const IntE &i) { return Val{Int{i.n}}; },
+      [](const SymbolE &s) { return Val{Symbol(s.s)}; },
+      [](const StringE &s) { return Val{String(s.s)}; },
     [&](const ConsE &cons) { 
       lptr allocd_car = heap.alloc(read_in(*cons.car)); // copy from the expr is okay<3
-      lptr allocd_cdr = heap.alloc(read_in(*cons.cdr));
+      lptr allocd_cdr = heap.alloc(read_in(*cons.cdr));      
       return Val{Cons{.car=allocd_car, .cdr=allocd_cdr}};
     }
   }, expr);
+}
+
+auto Interpreter::bind_primitives() -> void {
+  global_env->set(Symbol{"equal"}, PrimitiveFn { .debug_name = "equal", .handler = Primitive::equal });
+  global_env->set(Symbol{"cons"}, PrimitiveFn { .debug_name = "cons", .handler = Primitive::cons });
+  global_env->set(Symbol{"car"}, PrimitiveFn { .debug_name = "car", .handler = Primitive::car });
+  global_env->set(Symbol{"cdr"}, PrimitiveFn { .debug_name = "cdr", .handler = Primitive::cdr });
+  global_env->set(Symbol{"and"}, PrimitiveFn { .debug_name = "and", .handler = Primitive::and_ });
+  global_env->set(Symbol{"or"}, PrimitiveFn { .debug_name = "or", .handler = Primitive::or_ });
+  global_env->set(Symbol{"nil"}, Val::nil);
+  global_env->set(Symbol{"t"}, Symbol{"t"});
 }
 
 auto Interpreter::val_equal(const Val &v1, const Val &v2) -> bool {
@@ -51,7 +68,7 @@ auto Interpreter::eval(Val &val, const std::shared_ptr<Env> &env) -> Val {
   }
   
   auto maybe_special_form_result = handle_special_forms(val, env);
-  if (maybe_special_form_result) {
+  if (maybe_special_form_result.has_value()) {
     return maybe_special_form_result.value();
   }
 
@@ -59,8 +76,8 @@ auto Interpreter::eval(Val &val, const std::shared_ptr<Env> &env) -> Val {
     if (!is_proper_list(val)) throw std::runtime_error("Form must be a proper list");
     // (<closure> arg1 arg2 arg3)
     auto &car = heap.deref(cons->car);
-    auto should_be_closure = eval(car, env);
-    if (const auto *closure = std::get_if<Closure>(&should_be_closure)) {
+    auto should_be_callable = eval(car, env);
+    if (const auto *closure = std::get_if<Closure>(&should_be_callable)) {
       int remaining = closure->arity();
       int list_arg_index = 1;  // arg1
       int param_index = 0;
@@ -80,7 +97,17 @@ auto Interpreter::eval(Val &val, const std::shared_ptr<Env> &env) -> Val {
       // now call the closure!
       return eval(heap.deref(closure->body), closure->env);
     }
-    throw std::runtime_error(std::format("{} is not a function", should_be_closure.show()));
+    else if (const PrimitiveFn *primitivefn = std::get_if<PrimitiveFn>(&should_be_callable)) {
+      // gather the remaining things into a span (vector)
+      // (<pfn> arg1 arg2 ...)
+      auto unevald_argv = vector_from_cons(heap.deref(cons->cdr), heap);
+      std::vector<Val> argv;
+      for (auto &val : unevald_argv) {
+        argv.push_back(eval(val, env));
+      }
+      return primitivefn->handler(argv, *env);
+    }
+    throw std::runtime_error(std::format("{} is not a function", should_be_callable.show()));
   }
 
   return val;
@@ -92,128 +119,22 @@ auto Interpreter::eval(const Expr &expr) -> Val {
 }
 
 auto Interpreter::handle_special_forms(Val &v, const std::shared_ptr<Env> &env) -> std::optional<Val> {
-  if (auto maybe_sf3 = get_sf_3args(v)) {
-    auto [form, arg1, arg2, arg3] = maybe_sf3.value();
-      if (form.s == "if") {
-        const Val &condition = eval(arg1, env);
-        if (condition.is_nil()) {
-          return eval(arg3, env);
-        }
-        else {
-          return eval(arg2, env);
+  if (const auto *cons = std::get_if<Cons>(&v)) {
+    const Val &should_be_symbol = heap.deref(cons->car);
+    if (const Symbol *name = std::get_if<Symbol>(&should_be_symbol)) {
+      const Val &special_form_args = heap.deref(cons->cdr);
+      const std::vector<Val> args_as_vector = vector_from_cons(special_form_args, heap);
+      const std::span<const Val> args_as_span = std::span(args_as_vector);
+      for (const SpecialForm &special_form : SpecialForms::All) {
+        if (special_form.matches(*name)) {
+          return special_form.transform(args_as_span, env, [this,env](Val v) { return this->eval(v, env); });
         }
       }
-  }
-  else if (auto maybe_sf2 = get_sf_2args(v)) {
-    auto [form, arg1, arg2] = maybe_sf2.value();
-    if (form.s == "equal") {
-      const auto a1 = eval(arg1, env);
-      const auto a2 = eval(arg2, env);
-      if (val_equal(a1, a2)) {
-        return Val{Symbol("t")};
-      }
-      return Val{Nil{}};
-    }
-    else if (form.s == "cons") {
-      const Val a1 = eval(arg1, env);
-      const Val a2 = eval(arg2, env);
-      return Val{Cons{.car=heap.alloc(a1), .cdr=heap.alloc(a2)}};
-    }
-    else if (form.s == "set") {
-      if (const auto *label = std::get_if<Symbol>(&arg1)) {
-        if (!env->is_bound(*label)) {
-          throw std::runtime_error(std::format("{} is not bound yet. Call define first.", label->s));
-        }
-        auto evald_a2 = eval(arg2, env);
-        env->set(*label, evald_a2);
-        return evald_a2;
-      }
-      throw std::runtime_error("Set requires a symbol as the first argument!");
-    }
-    else if (form.s == "define") {
-      if (const auto *label = std::get_if<Symbol>(&arg1)) {
-        if (env->is_bound(*label)) {
-          throw std::runtime_error(std::format("{} is already bound. Use set instead.", label->s));
-        }
-        auto evald_a2 = eval(arg2, env);
-        env->set(*label, evald_a2);
-        return evald_a2;
-      }
-    }
-  }
-  else if (auto maybe_sf1 = get_sf_1args(v)) {
-    auto [form, arg] = maybe_sf1.value();
-    if (form.s == "quote") {
-      return arg;
-    }
-    else if (form.s == "car") {
-      Val evald = eval(arg, env);
-      return std::visit(overloads {
-        [&](const Cons &c) { return heap.deref(c.car); },
-        [](const auto &) { return Val::nil;},
-      }, evald);
-    }
-    else if (form.s == "cdr") {
-      Val evald = eval(arg, env);
-      return std::visit(overloads {
-        [&](const Cons &c) { return heap.deref(c.cdr); },
-        [](const auto &) { return Val::nil; },
-      }, evald);
+
     }
   }
   
-  if (const auto *holds_form = std::get_if<Cons>(&v)) {
-    // handle n-ary special forms
-    const auto &car = heap.deref(holds_form->car);
-    if (const auto *form = std::get_if<Symbol>(&car)) {
-      if (form->s == "progn") {
-        auto tail = heap.deref(holds_form->cdr);
-        Val evald = Val::nil;
-        while (auto *next = std::get_if<Cons>(&tail)) {
-          evald = eval(heap.deref(next->car), env);
-          tail = heap.deref(next->cdr);
-        }
-        return evald;
-      }
-      else if (form->s == "lambda") {
-        // (lambda (a1 a2 ... an) body)
-        const auto &maybe_args = get_nth(v, 1);
-        if (!maybe_args.has_value()) throw std::runtime_error("lambda missing args list");
-        Val args = maybe_args.value().get();
-        if (!is_proper_list(args)) throw std::runtime_error("lambda args must be nil-terminated list");
-        std::vector<Symbol> params;
-        while (const auto *current = std::get_if<Cons>(&args)) {
-          const auto &should_be_symbol = heap.deref(current->car);
-          if (const auto *symbol = std::get_if<Symbol>(&should_be_symbol)) {
-            params.push_back(*symbol);
-            args = heap.deref(current->cdr);
-          } else {
-            throw std::runtime_error("lambda args must all be symbols");
-          }
-        }
-        // should get caught by is_proper_list above
-        if (!std::holds_alternative<Nil>(args)) throw std::runtime_error("lambda args are not nil-terminated");
-        // now we have parameters built
-
-        // capture the body as well! (pretend it only has 1 form)
-        const auto maybe_body = get_nth(v, 2);
-        if (!maybe_body.has_value()) throw std::runtime_error("No body!");
-        const Val &body = maybe_body.value().get();
-        lptr body_ptr = heap.alloc(body);
-        
-        // capture the environment
-        std::shared_ptr<Env> new_env = std::make_shared<Env>(heap);
-        new_env->parent = env;
-
-        return Val{Closure{ 
-          .env = new_env, 
-          .parameters = std::move(params),
-          .body = body_ptr
-        }};
-      }
-    }
-  }
-  return {};
+  return std::nullopt;
 }
 
 

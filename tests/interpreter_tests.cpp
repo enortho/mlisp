@@ -3,6 +3,7 @@
 #include "parser.h"
 #include "expr.h"
 #include "eval_one.h"
+#include "val.h"
 
 TEST(Interpreter, EqualOneOne) {
   Interpreter interpreter;
@@ -162,7 +163,32 @@ TEST(Closure, MkLambaNilNil) {
   EXPECT_TRUE(closure);
   std::vector<Symbol> params{};
   EXPECT_EQ(closure->parameters, params);
-  EXPECT_EQ(interpreter.heap.deref(closure->body), Val::nil);
+
+  auto body_as_vector = vector_from_cons(interpreter.heap.deref(closure->body), interpreter.heap);
+  EXPECT_EQ(body_as_vector.size(), 2);
+  EXPECT_EQ(body_as_vector[0], Symbol{"progn"});
+  EXPECT_EQ(body_as_vector[1], Val::nil);
+}
+
+TEST(Closure, MkLambaNilOneNil) {
+  Interpreter interpreter;
+  auto val = eval_one(interpreter, "(lambda () 1 ())");
+  const Closure *closure = std::get_if<Closure>(&val);
+  EXPECT_TRUE(closure);
+  std::vector<Symbol> params{};
+  EXPECT_EQ(closure->parameters, params);
+
+  auto body_as_vector = vector_from_cons(interpreter.heap.deref(closure->body), interpreter.heap);
+  EXPECT_EQ(body_as_vector.size(), 3);
+  EXPECT_EQ(body_as_vector[0], Symbol{"progn"});
+  EXPECT_EQ(body_as_vector[1], Val{Int{1}});
+  EXPECT_EQ(body_as_vector[2], Val::nil);
+}
+
+TEST(Closure, CallLambaNilNil1) {
+  Interpreter interpreter;
+  auto val = eval_one(interpreter, "((lambda () () 1))");
+  EXPECT_EQ(val, Val{Int{1}});
 }
 
 TEST(Closure, CallLambaNilNil) {

@@ -4,6 +4,7 @@
 #include <variant>
 #include <vector>
 #include "lptr.h"
+#include <span>
 struct Val;
 
 struct String {
@@ -37,10 +38,17 @@ struct Closure {
   lptr body;
 
   auto arity() const -> int { return parameters.size(); }
-  bool operator==(const Closure &) const { return false; }
+  bool operator==(const Closure &other) const { return this==&other; }
 };
 
-using ValBase = std::variant<String, Symbol, Int, Nil, Cons, Closure>;
+using PrimitiveImpl = Val (*)(std::span<const Val> args, Env &);
+struct PrimitiveFn {
+  std::string debug_name;
+  PrimitiveImpl handler;
+  bool operator==(const PrimitiveFn &other) const { return debug_name==other.debug_name; }
+};
+
+using ValBase = std::variant<String, Symbol, Int, Nil, Cons, Closure, PrimitiveFn>;
 
 void PrintTo(const Val &val, std::ostream *os);
 
@@ -52,3 +60,6 @@ struct Val : ValBase {
   auto show() const -> std::string;
   auto is_nil() const -> bool;
 };
+
+struct Heap;
+auto vector_from_cons(const Val &cons, const Heap &heap) -> std::vector<Val>;
