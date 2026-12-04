@@ -137,73 +137,13 @@ auto Interpreter::handle_special_forms(Val &v, const std::shared_ptr<Env> &env) 
   return std::nullopt;
 }
 
-
-auto Interpreter::get_sf_1args(Val &v) -> std::optional<std::tuple<Symbol&, Val&>> {
-  if (auto *cons1 = std::get_if<Cons>(&v)) {
-    auto &car = heap.deref(cons1->car);
-    if (auto *form_symbol = std::get_if<Symbol>(&car)) {
-      auto &cdr = heap.deref(cons1->cdr);
-      if (auto *cons2 = std::get_if<Cons>(&cdr)) {
-        auto &cddr = heap.deref(cons2->cdr);
-        if (std::holds_alternative<Nil>(cddr)) {
-          auto &cadr = heap.deref(cons2->car);
-          return {{*form_symbol, cadr}};
-        }
-      }
-    }
-  }
-  return {};
-}
-
-auto Interpreter::get_sf_2args(Val &v) -> std::optional<std::tuple<Symbol&, Val&, Val&>> {
-  if (auto *cons1 = std::get_if<Cons>(&v)) {
-    auto &car = heap.deref(cons1->car);
-    if (auto *form_symbol = std::get_if<Symbol>(&car)) {
-      auto &cdr = heap.deref(cons1->cdr);
-      if (auto *cons2 = std::get_if<Cons>(&cdr)) {
-        auto &cddr = heap.deref(cons2->cdr);
-        if (auto *cons3 = std::get_if<Cons>(&cddr)) {
-          auto &cdddr = heap.deref(cons3->cdr);
-          if (std::holds_alternative<Nil>(cdddr)) {
-            return {{*form_symbol, heap.deref(cons2->car), heap.deref(cons3->car)}};
-          }
-        }
-      }
-    }
-  }
-  return {};
-}
-
-auto Interpreter::get_sf_3args(Val &v) -> std::optional<std::tuple<Symbol&, Val&, Val&, Val&>> {
-  if (auto *cons1 = std::get_if<Cons>(&v)) {
-    auto &car = heap.deref(cons1->car);
-    if (auto *form_symbol = std::get_if<Symbol>(&car)) {
-      auto &cdr = heap.deref(cons1->cdr);
-      if (auto *cons2 = std::get_if<Cons>(&cdr)) {
-        auto &cddr = heap.deref(cons2->cdr);
-        if (auto *cons3 = std::get_if<Cons>(&cddr)) {
-          auto &cdddr = heap.deref(cons3->cdr);
-          if (auto *cons4 = std::get_if<Cons>(&cdddr)) {
-            auto &cddddr = heap.deref(cons4->cdr);
-            if (std::holds_alternative<Nil>(cddddr)) {
-            return {{*form_symbol, heap.deref(cons2->car), heap.deref(cons3->car), heap.deref(cons4->car)}};
-          }
-          }
-        }
-      }
-    }
-  }
-  return {};
-}
-
-
 auto Interpreter::get_nth(Val &v, int n) -> std::optional<std::reference_wrapper<Val>> {
   assert(n >= 0);
   Val thing = v;
   while (auto *cons = std::get_if<Cons>(&thing)) {
     if (n == 0) {
       auto &car = heap.deref(cons->car);
-      return {std::ref(car)};
+      return std::ref(car);
     }
     thing = heap.deref(cons->cdr);
     --n;
@@ -246,7 +186,7 @@ auto Interpreter::run_repl(std::istream &in, std::ostream &out, std::ostream &er
       try {
         v = eval(expr);
         stop_bc_errored = false;
-      } catch (std::runtime_error e) {
+      } catch (std::runtime_error &e) {
         std::println(err, "ERROR: {}", e.what());
         stop_bc_errored = true;
       }

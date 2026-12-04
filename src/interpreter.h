@@ -28,9 +28,6 @@ struct Interpreter {
 private:
   auto bind_primitives() -> void;
   auto handle_special_forms(Val &v, const std::shared_ptr<Env> &) -> std::optional<Val>;  
-  auto get_sf_1args(Val &v) -> std::optional<std::tuple<Symbol&, Val&>>;
-  auto get_sf_2args(Val &v) -> std::optional<std::tuple<Symbol&, Val&, Val&>>;
-  auto get_sf_3args(Val &v) -> std::optional<std::tuple<Symbol&, Val&, Val&, Val&>>;
   auto get_nth(Val &, int n) -> std::optional<std::reference_wrapper<Val>>;
   
   /** Check if a val is a null-terminated chain of cons cells */

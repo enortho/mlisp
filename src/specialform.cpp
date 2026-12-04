@@ -46,12 +46,12 @@ auto sf_progn(const std::span<const Val> &args, const shared_ptr<Env> &, std::fu
   return return_value;
 }
 
-auto sf_quote(const std::span<const Val> &args, const shared_ptr<Env> &, std::function<Val(Val)> _) -> Val {
+auto sf_quote(const std::span<const Val> &args, const shared_ptr<Env> &, std::function<Val(Val)>) -> Val {
   assert(args.size() == 1);
   return args.at(0);
 }
 
-auto sf_lambda(const std::span<const Val> &args, const shared_ptr<Env> &env, std::function<Val(Val)> _) -> Val {
+auto sf_lambda(const std::span<const Val> &args, const shared_ptr<Env> &env, std::function<Val(Val)>) -> Val {
   const Val &original_parameter_list = args.at(0);
   Val parameter_list_head = args.at(0);
   std::vector<Symbol> params;
