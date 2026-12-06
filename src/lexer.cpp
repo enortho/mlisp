@@ -42,6 +42,14 @@ struct Lexer {
     assert(!done());
     return src.at(i);
   }
+
+  auto hasnext() const -> char {
+    return static_cast<size_t>(i) <= src.length() - 2;
+  }
+  auto peeknext() const -> char {
+    assert(!done());
+    return src.at(i + 1);
+  }
   
   auto done() const -> bool {
     return static_cast<size_t>(i) >= src.length();
@@ -113,8 +121,13 @@ auto lex(std::string_view src) -> std::expected<std::vector<Token>, std::string>
         return std::unexpected(std::format("StringE at {}:{} unclosed", start_line, start_col));
       }
       vals.emplace_back(start_line, start_col, StringL(std::move(s)));
-    } else if (is_numeric(c)) {
+    } else if (is_numeric(c) || (c == '-' && l.hasnext() && is_numeric(l.peeknext()))) {
+      //  ^look for - and accept it only if there is a digit afterwards
       std::string int_str;
+      if (c == '-') {
+        int_str.push_back('-');
+        l.skip();
+      }
 
       while (!l.done() && is_numeric(c = l.peek())) {
         int_str.push_back(c);

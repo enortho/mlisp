@@ -1,7 +1,6 @@
 #include "heap.h"
 #include "overloads.h"
 #include <format>
-#include <stdexcept>
 #include "env.h"
 
 Heap::Heap() : memory{}, free_list{} {
