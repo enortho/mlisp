@@ -14,7 +14,7 @@ auto SpecialForm::matches(const Symbol &symbol) const -> bool {
   return symbol.s == name;
 }
 
-auto SpecialForm::transform(const std::span<const Val> &sf_args, const shared_ptr<Env> &env, std::function<Val(Val)> evaluate) const -> Val {
+auto SpecialForm::transform(const std::span<const Val> sf_args, const shared_ptr<Env> &env, std::function<Val(Val)> evaluate) const -> Val {
   if (sf_args.size() < static_cast<size_t>(min_args)) throw std::runtime_error(format("{} needs at least {} args", name, min_args));
   if (!is_variadic() && sf_args.size() > static_cast<size_t>(max_args.value())) throw std::runtime_error(format("{} needs at most {} args", name, max_args.value()));
   return handler(sf_args, env, evaluate);
@@ -28,7 +28,7 @@ auto SpecialForm::max_arg_err() const -> std::string {
   return std::format("{} needs at most {} args", name, max_args.value());
 }
 
-auto sf_if(const std::span<const Val> &args, const shared_ptr<Env> &, std::function<Val(Val)> evaluate) -> Val {
+auto sf_if(const std::span<const Val> args, const shared_ptr<Env> &, std::function<Val(Val)> evaluate) -> Val {
   assert(args.size() == 3);
   const Val &condition = args.at(0);
   auto evald_condition = evaluate(condition);
@@ -38,7 +38,7 @@ auto sf_if(const std::span<const Val> &args, const shared_ptr<Env> &, std::funct
   return evaluate(args.at(1));
 }
 
-auto sf_progn(const std::span<const Val> &args, const shared_ptr<Env> &, std::function<Val(Val)> evaluate) -> Val {
+auto sf_progn(const std::span<const Val> args, const shared_ptr<Env> &, std::function<Val(Val)> evaluate) -> Val {
   Val return_value = Val::nil;
   for (const auto &val : args) {
     return_value = evaluate(val);
@@ -46,12 +46,12 @@ auto sf_progn(const std::span<const Val> &args, const shared_ptr<Env> &, std::fu
   return return_value;
 }
 
-auto sf_quote(const std::span<const Val> &args, const shared_ptr<Env> &, std::function<Val(Val)>) -> Val {
+auto sf_quote(const std::span<const Val> args, const shared_ptr<Env> &, std::function<Val(Val)>) -> Val {
   assert(args.size() == 1);
   return args.at(0);
 }
 
-auto sf_lambda(const std::span<const Val> &args, const shared_ptr<Env> &env, std::function<Val(Val)>) -> Val {
+auto sf_lambda(const std::span<const Val> args, const shared_ptr<Env> &env, std::function<Val(Val)>) -> Val {
   const Val &original_parameter_list = args.at(0);
   Val parameter_list_head = args.at(0);
   std::vector<Symbol> params;
@@ -94,7 +94,7 @@ auto sf_lambda(const std::span<const Val> &args, const shared_ptr<Env> &env, std
   }};
 }
 
-auto sf_set(const std::span<const Val> &args, const shared_ptr<Env> &env, std::function<Val(Val)> evaluate) -> Val {
+auto sf_set(const std::span<const Val> args, const shared_ptr<Env> &env, std::function<Val(Val)> evaluate) -> Val {
   // (set label value)
   assert(args.size() == 2);
   Val should_be_symbol = args.at(0);
@@ -109,7 +109,7 @@ auto sf_set(const std::span<const Val> &args, const shared_ptr<Env> &env, std::f
   throw std::runtime_error(std::format("set requires a symbol, got {} instead", env->heap.pprint(should_be_symbol)));
 }
 
-auto sf_define(const std::span<const Val> &args, const shared_ptr<Env> &env, std::function<Val(Val)> evaluate) -> Val {
+auto sf_define(const std::span<const Val> args, const shared_ptr<Env> &env, std::function<Val(Val)> evaluate) -> Val {
   assert(args.size() == 2);
   const Val &should_be_symbol = args.at(0);
   if (const auto *label = std::get_if<Symbol>(&should_be_symbol)) {
@@ -121,6 +121,25 @@ auto sf_define(const std::span<const Val> &args, const shared_ptr<Env> &env, std
     return evald;
   }
   throw std::runtime_error(std::format("define requires a symbol, got {} instead", env->heap.pprint(should_be_symbol)));
+}
+
+auto sf_or(const std::span<const Val> args, const shared_ptr<Env> &, std::function<Val(Val)> evaluate) -> Val {
+  for (const auto &arg : args) {
+    const auto &&evald_arg = evaluate(arg);
+    if (!evald_arg.is_nil()) {
+      return evald_arg;
+    }
+  }  
+  return Val::nil;
+}
+
+auto sf_and(const std::span<const Val> args, const shared_ptr<Env> &, std::function<Val(Val)> evaluate) -> Val {
+  Val last_evaluated_thing = Val{Symbol{"t"}};
+  for (const auto &arg : args) {
+    last_evaluated_thing = evaluate(arg);
+    if (last_evaluated_thing.is_nil()) return Val::nil;
+  }
+  return last_evaluated_thing;
 }
 
 namespace SpecialForms {
@@ -160,6 +179,19 @@ namespace SpecialForms {
     .max_args = 2,
     .handler = sf_define,
   };
+  const auto Or = SpecialForm {
+    .name = "or",
+    .min_args = 0,
+    .max_args = std::nullopt,
+    .handler = sf_or,
+  };
+
+  const auto And = SpecialForm {
+    .name = "and",
+    .min_args = 0,
+    .max_args = std::nullopt,
+    .handler = sf_and,
+  };
   
-  std::array<SpecialForm, SPECIAL_FORM_COUNT> All = {If, Progn, Quote, Lambda, Set, Define};
+  std::array<SpecialForm, SPECIAL_FORM_COUNT> All = {If, Progn, Quote, Lambda, Set, Define, Or, And};
 };

@@ -1,8 +1,8 @@
 #include "val.h"
+#include "heap.h"
 #include "overloads.h"
 #include <variant>
 #include <format>
-#include "env.h"
 
 auto Val::show() const -> std::string {
   return std::visit(overloads {

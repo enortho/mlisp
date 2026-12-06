@@ -21,4 +21,17 @@ namespace Primitive {
   auto cdr(std::span<const Val>, Env &) -> Val;
   auto or_(std::span<const Val>, Env &) -> Val;
   auto and_(std::span<const Val>, Env &) -> Val;
+  auto plus(std::span<const Val>, Env &) -> Val;
+  auto minus(std::span<const Val>, Env &) -> Val;
+
+  constexpr PrimitiveFn EqualDecl = PrimitiveFn("equal", Primitive::equal);
+  constexpr PrimitiveFn ConsDecl = PrimitiveFn("cons", Primitive::cons);
+  constexpr PrimitiveFn CarDecl = PrimitiveFn("car", Primitive::car);
+  constexpr PrimitiveFn CdrDecl = PrimitiveFn("cdr", Primitive::cdr);
+  constexpr PrimitiveFn PlusDecl = PrimitiveFn("+", Primitive::plus);
+  constexpr PrimitiveFn MinusDecl = PrimitiveFn("-", Primitive::minus);
+
+  constexpr std::array<PrimitiveFn, 6> primitives = 
+    {EqualDecl, ConsDecl, CarDecl, CdrDecl, PlusDecl, MinusDecl};
 };
+

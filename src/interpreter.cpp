@@ -34,12 +34,9 @@ auto Interpreter::read_in(const Expr &expr) -> Val {
 }
 
 auto Interpreter::bind_primitives() -> void {
-  global_env->set(Symbol{"equal"}, PrimitiveFn { .debug_name = "equal", .handler = Primitive::equal });
-  global_env->set(Symbol{"cons"}, PrimitiveFn { .debug_name = "cons", .handler = Primitive::cons });
-  global_env->set(Symbol{"car"}, PrimitiveFn { .debug_name = "car", .handler = Primitive::car });
-  global_env->set(Symbol{"cdr"}, PrimitiveFn { .debug_name = "cdr", .handler = Primitive::cdr });
-  global_env->set(Symbol{"and"}, PrimitiveFn { .debug_name = "and", .handler = Primitive::and_ });
-  global_env->set(Symbol{"or"}, PrimitiveFn { .debug_name = "or", .handler = Primitive::or_ });
+  for (const PrimitiveFn &primitivefn : Primitive::primitives) {
+    global_env->set(Symbol{primitivefn.debug_name}, primitivefn);
+  }
   global_env->set(Symbol{"nil"}, Val::nil);
   global_env->set(Symbol{"t"}, Symbol{"t"});
 }

@@ -8,7 +8,7 @@
 #include <optional>
 
 struct SpecialForm;
-using SpecialFormHandler = Val (*)(const std::span<const Val> &args, const std::shared_ptr<Env> &, std::function<Val(Val)> evaluate);
+using SpecialFormHandler = Val (*)(const std::span<const Val> args, const std::shared_ptr<Env> &, std::function<Val(Val)> evaluate);
 //using SpecialFormHandler = std::function<Val(const std::span<Val> &args, Env &, std::function<Val(Val)> evaluate)>;
 struct SpecialForm {
   std::string name;
@@ -21,11 +21,11 @@ struct SpecialForm {
   auto min_arg_err() const -> std::string;
   auto max_arg_err() const -> std::string;
 
-  auto transform(const std::span<const Val> &sf_args, const std::shared_ptr<Env> &env, std::function<Val(Val)> evaluate) const -> Val;
+  auto transform(const std::span<const Val> sf_args, const std::shared_ptr<Env> &env, std::function<Val(Val)> evaluate) const -> Val;
 };
 
 
 namespace SpecialForms {
-  constexpr size_t SPECIAL_FORM_COUNT = 6;
+  constexpr size_t SPECIAL_FORM_COUNT = 8;
   extern std::array<SpecialForm, SPECIAL_FORM_COUNT> All;
 }

@@ -48,16 +48,35 @@ auto Primitive::cdr(std::span<const Val> args, Env &env) -> Val {
   throw std::runtime_error(std::format("cdr requires a cons, got {}", env.heap.pprint(should_be_cons)));
 }
 
-auto Primitive::or_(std::span<const Val> args, Env &) -> Val {
-  for (const Val &arg : args) {
-    if (!arg.is_nil()) return Symbol{"t"};
+
+auto Primitive::plus(std::span<const Val> args, Env &) -> Val {
+  std::vector<Int> numbers;
+  int sum = 0;
+  for (const auto &arg : args) {
+    if (const Int *i = std::get_if<Int>(&arg)) {
+      sum += i->n;
+    } else {
+      throw std::runtime_error(std::format("+ requires int arguments"));
+    }
   }
-  return Nil{};
+  return Val{Int{sum}};
 }
 
-auto Primitive::and_(std::span<const Val> args, Env &) -> Val {
-  for (const Val &arg : args) {
-    if (arg.is_nil()) return Nil{};
+auto Primitive::minus(std::span<const Val> args, Env &) -> Val {
+  if (args.empty()) throw new std::runtime_error("- needs an argument");
+  std::vector<Int> numbers;
+
+  int difference = 0;
+  for (int i = 0; const auto &arg : args) {
+    if (const Int *num = std::get_if<Int>(&arg)) {
+      if (i == 0) difference += num->n;
+      else difference -= num->n;
+    }
+    else {
+      throw std::runtime_error("- requires int arguments");
+    }
+    ++i;
   }
-  return Symbol{"t"};
+
+  return Val{Int{difference}};
 }
