@@ -47,7 +47,7 @@ struct Lexer {
     return static_cast<size_t>(i) <= src.length() - 2;
   }
   auto peeknext() const -> char {
-    assert(!done());
+    assert(hasnext());
     return src.at(i + 1);
   }
   
