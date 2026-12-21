@@ -1,6 +1,7 @@
 #include "primitive.h"
 #include "env.h"
 #include "format"
+#include <print>
 
 auto Primitive::equal(std::span<const Val> args, Env &env) -> Val {
   if (args.empty()) {
@@ -56,7 +57,7 @@ auto Primitive::plus(std::span<const Val> args, Env &) -> Val {
     if (const Int *i = std::get_if<Int>(&arg)) {
       sum += i->n;
     } else {
-      throw std::runtime_error(std::format("+ requires int arguments"));
+      throw std::runtime_error(std::format("+ requires number arguments"));
     }
   }
   return Val{Int{sum}};
@@ -66,6 +67,15 @@ auto Primitive::minus(std::span<const Val> args, Env &) -> Val {
   if (args.empty()) throw new std::runtime_error("- needs an argument");
   std::vector<Int> numbers;
 
+  if (args.size() == 1) {
+    if (const Int *num = std::get_if<Int>(&args[0])) {
+      return Val{Int{-num->n}};
+    }
+    else {
+      throw std::runtime_error("- requires number arguments");
+    }
+  }
+
   int difference = 0;
   for (int i = 0; const auto &arg : args) {
     if (const Int *num = std::get_if<Int>(&arg)) {
@@ -73,10 +83,19 @@ auto Primitive::minus(std::span<const Val> args, Env &) -> Val {
       else difference -= num->n;
     }
     else {
-      throw std::runtime_error("- requires int arguments");
+      throw std::runtime_error("- requires number arguments");
     }
     ++i;
   }
 
   return Val{Int{difference}};
+}
+
+auto Primitive::print(std::span<const Val> args, Env &) -> Val {
+  for (const auto &arg : args) {
+    std::print("{} ", arg.show());
+  }
+  std::println("\n");
+
+  return Val::nil;
 }

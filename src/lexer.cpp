@@ -101,6 +101,7 @@ auto lex(std::string_view src) -> std::expected<std::vector<Token>, std::string>
     while (!l.done() && is_whitespace(l.peek())) {
       l.skip();
     }
+    if (l.done()) return vals;
     int start_line = l.line;
     int start_col = l.col;
     char c = l.peek();
@@ -120,7 +121,7 @@ auto lex(std::string_view src) -> std::expected<std::vector<Token>, std::string>
     } else if (c == ',') {
       l.skip();
       // could be either Unquote or UnquoteSplice
-      if (l.hasnext() && l.peeknext() == '@') {
+      if (!l.done() && l.peek() == '@') {
         vals.emplace_back(start_line, start_col, UnquoteSplice{});
         l.skip();
       }

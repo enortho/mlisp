@@ -72,6 +72,7 @@ auto Heap::pprint(const Val &v) const -> std::string {
     [&](const Symbol &s) { return s.s; },
     [](const Closure &) { return std::string("<lambda>"); },
     [](const PrimitiveFn &) { return std::string("<lambda>"); },
+    [](const Macro &) { return std::string("<macro>"); },
     [&](const Cons &cons) { 
       std::string s = std::format("({}", pprint(deref(cons.car)));
       Val guy = deref(cons.cdr);
@@ -141,6 +142,10 @@ auto Heap::mark_as_reachable(lptr ptr) -> void {
     [&](Closure &closure) {
       mark_as_reachable(closure.body);
       mark_as_reachable(*closure.env);
+    },
+    [&](Macro &macro) {
+      mark_as_reachable(macro.body);
+      mark_as_reachable(*macro.env);
     },
     [&](PrimitiveFn &) {}
   }, val);

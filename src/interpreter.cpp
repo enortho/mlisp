@@ -81,7 +81,7 @@ auto Interpreter::eval(Val &val, const std::shared_ptr<Env> &env) -> Val {
       // evaluate + bind the args
       while (remaining > 0) {
         auto maybe_arg = get_nth(val, list_arg_index);
-        if (!maybe_arg.has_value()) throw std::runtime_error(std::format("Function has arity {}, called with {} args only", closure->arity(), list_arg_index));
+        if (!maybe_arg.has_value()) throw std::runtime_error(std::format("Function has arity {}, called with {} args instead", closure->arity(), list_arg_index));
         auto arg = std::move(maybe_arg.value());
         const auto &&evald_arg = eval(arg, env);
         const auto &symbol_to_bind_to = closure->parameters.at(param_index);
@@ -94,9 +94,25 @@ auto Interpreter::eval(Val &val, const std::shared_ptr<Env> &env) -> Val {
       // now call the closure!
       return eval(heap.deref(closure->body), closure->env);
     } else if (const Macro *macro = std::get_if<Macro>(&should_be_callable)) {
+      if (!is_proper_list(val)) throw std::runtime_error("Form must be a proper list");
       // don't evaluate the args before passing into the macro, but do eval what comes out after calling it! a backwards function yipee
-      auto unevald_args = vector_from_cons(heap.deref(cons->cdr), heap);
-      
+      int remaining = macro->arity();
+      int list_arg_index = 1; // start at arg1 like in lambda
+      int param_index = 0;  // index for the parameters in the macro
+      while (remaining > 0) {
+        auto maybe_arg = get_nth(val, list_arg_index);
+        if (!maybe_arg.has_value()) throw std::runtime_error(std::format("Macro has arity {}, called with {} args instead", macro->arity(), list_arg_index));
+        Val &arg = std::move(maybe_arg.value());
+
+        const Symbol &symbol_to_bind_to = macro->parameters.at(param_index);
+        macro->env->push(symbol_to_bind_to, arg);
+
+        --remaining;
+        ++list_arg_index;
+        ++param_index;
+      }
+      Val code_to_eval = eval(heap.deref(macro->body), macro->env);
+      return eval(code_to_eval, env);
     }
     else if (const PrimitiveFn *primitivefn = std::get_if<PrimitiveFn>(&should_be_callable)) {
       // gather the remaining things into a span (vector)

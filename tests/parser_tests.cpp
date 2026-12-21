@@ -45,3 +45,48 @@ TEST(Parser, String) {
   EXPECT_EQ(val.size(), 1);
   EXPECT_EQ(val[0], Expr{StringE{"this is my string!"}});
 }
+
+TEST(Parser, QuoteSymbol) {
+  auto res = lex_parse("'hello");
+  EXPECT_TRUE(res.has_value());
+  auto val = std::move(res.value());
+  EXPECT_EQ(val.size(), 1);
+  EXPECT_EQ(val[0], exprlist(SymbolE{"quote"}, SymbolE{"hello"}));
+}
+
+TEST(Parser, QuoteInt) {
+  auto res = lex_parse("'-423");
+  EXPECT_TRUE(res.has_value());
+  auto val = std::move(res.value());
+  EXPECT_EQ(val.size(), 1);
+  EXPECT_EQ(val[0], exprlist(SymbolE{"quote"}, IntE{-423}));
+}
+
+TEST(Parser, Unquote) {
+  auto res = lex_parse(",hello");
+  EXPECT_TRUE(res.has_value());
+  auto val = std::move(res.value());
+  EXPECT_EQ(val.size(), 1);
+  EXPECT_EQ(val[0], exprlist(SymbolE{","}, SymbolE{"hello"}));
+}
+
+TEST(Parser, Quasiquote) {
+  auto res = lex_parse("`(1 2 3)");
+  EXPECT_TRUE(res.has_value());
+  auto val = std::move(res.value());
+  EXPECT_EQ(val.size(), 1);
+  EXPECT_EQ(val[0], exprlist(SymbolE{"`"}, exprlist(IntE{1}, IntE{2}, IntE{3})));
+}
+
+TEST(Parser, QuasiquoteProgn) {
+  auto res = lex_parse("`(progn a ,b ,@c)");
+  EXPECT_TRUE(res.has_value());
+  auto val = std::move(res.value());
+  EXPECT_EQ(val.size(), 1);
+  EXPECT_EQ(val[0], exprlist(SymbolE{"`"}, 
+    exprlist(
+      SymbolE{"progn"}, 
+      SymbolE{"a"}, 
+      exprlist(SymbolE{","}, SymbolE{"b"}),
+      exprlist(SymbolE{",@"}, SymbolE{"c"}))));
+}

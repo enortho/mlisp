@@ -94,6 +94,51 @@ auto sf_lambda(const std::span<const Val> args, const shared_ptr<Env> &env, std:
   }};
 }
 
+auto sf_mlambda(const std::span<const Val> args, const shared_ptr<Env> &env, std::function<Val(Val)>) -> Val {
+  assert(args.size() >= 2);
+  const Val original_parameter_list = args.at(0);
+  Val parameter_list_head = args.at(0);
+  std::vector<Symbol> params;
+  // convert parameter list to a bunch of symbols (they all need to be symbols!)
+  while (const Cons *current = std::get_if<Cons>(&parameter_list_head)) {
+    const Val &should_be_symbol = env->heap.deref(current->car);
+    if (const Symbol *argument_symbol = std::get_if<Symbol>(&should_be_symbol)) {
+      params.push_back(*argument_symbol);
+      parameter_list_head = env->heap.deref(current->cdr);
+    } else {
+      throw std::runtime_error(std::format("mlambda arguments must all be symbols, got {}", env->heap.pprint(original_parameter_list)));
+    }
+  }
+
+  if (!std::holds_alternative<Nil>(parameter_list_head)) {
+    throw std::runtime_error(std::format("mlambda arguments must all be symbols, got {}", env->heap.pprint(original_parameter_list)));
+  }
+
+  // (mlambda (a b c d) (launch-nukes) (+ a b c d))
+  //          ^ args[0]  ^ args[1]      ^ args[2]
+  // args 1.. are the body of the function!
+  Val body = Val{Nil{}};  
+  // build up the body by prepending to it (iterate in reverse!!)
+  // drop 1 so that args[0] (the parameter list) is not included
+  auto backwards_body_forms = args | std::views::drop(1) | std::views::reverse;
+  for (const Val &arg : backwards_body_forms) {
+    lptr allocated_current_body = env->heap.alloc(body);
+    body = Val{Cons{.car = env->heap.alloc(arg), .cdr = allocated_current_body }};
+  }
+  // wrap them up in a progn! hope nobody shadows that progn name!!!
+  body = Cons{.car = env->heap.alloc(Symbol{"progn"}), .cdr = env->heap.alloc(body)};
+  lptr body_ptr = env->heap.alloc(body);
+
+  std::shared_ptr<Env> new_env = std::make_shared<Env>(env->heap);
+  new_env->parent = env;
+
+  return Val { Macro {
+    .env = new_env,
+    .parameters = std::move(params),
+    .body = body_ptr
+  }};
+}
+
 auto sf_set(const std::span<const Val> args, const shared_ptr<Env> &env, std::function<Val(Val)> evaluate) -> Val {
   // (set label value)
   assert(args.size() == 2);
@@ -167,6 +212,12 @@ namespace SpecialForms {
     .max_args = std::nullopt,
     .handler = sf_lambda,
   };
+  const SpecialForm MacroLambda = SpecialForm {
+    .name = "mlambda",
+    .min_args = 2,
+    .max_args = std::nullopt,
+    .handler = sf_mlambda,
+  };
   const SpecialForm Set = SpecialForm {
     .name = "set",
     .min_args = 2,
@@ -193,5 +244,5 @@ namespace SpecialForms {
     .handler = sf_and,
   };
 
-  std::array<SpecialForm, SPECIAL_FORM_COUNT> All = {If, Progn, Quote, Lambda, Set, Define, Or, And};
+  std::array<SpecialForm, SPECIAL_FORM_COUNT> All = {If, Progn, Quote, Lambda, Set, Define, Or, And, MacroLambda};
 };

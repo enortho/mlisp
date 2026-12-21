@@ -26,6 +26,6 @@ struct SpecialForm {
 
 
 namespace SpecialForms {
-  constexpr size_t SPECIAL_FORM_COUNT = 8;
+  constexpr size_t SPECIAL_FORM_COUNT = 9;
   extern std::array<SpecialForm, SPECIAL_FORM_COUNT> All;
 }

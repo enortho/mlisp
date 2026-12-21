@@ -64,3 +64,55 @@ TEST(LexTest, String) {
   EXPECT_EQ(tokens.size(), 1);
   EXPECT_EQ(tokens[0], Token(StringL{"hello!"}));
 }
+
+TEST(LexTest, Quote) {
+  auto res = lex("'");
+  EXPECT_TRUE(res.has_value());
+  auto tokens = std::move(res.value());
+  EXPECT_EQ(tokens.size(), 1);
+  EXPECT_EQ(tokens[0], Token{Quote{}});
+}
+
+TEST(LexTest, Unquote) {
+  auto res = lex(",");
+  EXPECT_TRUE(res.has_value());
+  auto tokens = std::move(res.value());
+  EXPECT_EQ(tokens.size(), 1);
+  EXPECT_EQ(tokens[0], Token(1, 0, Unquote{}));
+}
+
+TEST(LexTest, UnquoteX) {
+  auto res = lex(",x");
+  EXPECT_TRUE(res.has_value());
+  auto tokens = std::move(res.value());
+  EXPECT_EQ(tokens.size(), 2);
+  EXPECT_EQ(tokens[0], Token(1, 0, Unquote{}));
+  EXPECT_EQ(tokens[1], Token(1, 1, SymbolL{"x"}));
+}
+
+TEST(LexTest, UnquoteSplice) {
+  // had issue before where its parsed as , and @c
+  auto res = lex(",@c");
+  EXPECT_TRUE(res.has_value());
+  auto tokens = std::move(res.value());
+  EXPECT_EQ(tokens.size(), 2);
+  EXPECT_EQ(tokens[0], Token(1, 0, UnquoteSplice{}));
+  EXPECT_EQ(tokens[1], Token(1, 2, SymbolL{"c"}));
+}
+
+TEST(LexTest, Quasiquote) {
+  auto res = lex("`");
+  EXPECT_TRUE(res.has_value());
+  auto tokens = std::move(res.value());
+  EXPECT_EQ(tokens.size(), 1);
+  EXPECT_EQ(tokens[0], Token{Quasiquote{}});
+}
+
+TEST(LexTest, EndInNewline) {
+  auto res = lex("\n2\n");
+  EXPECT_TRUE(res.has_value());
+  auto tokens = std::move(res.value());
+  EXPECT_EQ(tokens.size(), 1);
+  EXPECT_EQ(tokens[0], Token(2,0,IntL{2}));
+
+}
