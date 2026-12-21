@@ -58,21 +58,30 @@ struct Lexer {
 
 auto Token::show() const -> std::string {
   return std::visit(overloads{
-  [&](const LParen &) { return std::format("(lparen{}.{})", line, col); },
-      [&](const RParen &) { return std::format("(rparen{}.{})", line, col); },
-      [&](const IntL &l) {
-        return std::format("(int{}.{} {})", line, col, l.n);
-      },
-      [&](const SymbolL &l) {
-        return std::format("(symbol{}.{} {})", line, col, l.s);
-      },
-      [&](const StringL &l) {
-        return std::format("(string{}.{} {})", line, col, l.s);
-      },
-      [&](const Quote &) {
-        return std::format("(quote{}.{})", line, col);
-      }
-    }, *this);
+    [&](const LParen &) { return std::format("(lparen{}.{})", line, col); },
+    [&](const RParen &) { return std::format("(rparen{}.{})", line, col); },
+    [&](const IntL &l) {
+      return std::format("(int{}.{} {})", line, col, l.n);
+    },
+    [&](const SymbolL &l) {
+      return std::format("(symbol{}.{} {})", line, col, l.s);
+    },
+    [&](const StringL &l) {
+      return std::format("(string{}.{} {})", line, col, l.s);
+    },
+    [&](const Quote &) {
+      return std::format("(quote{}.{})", line, col);
+    },
+    [&](const Quasiquote &) {
+      return std::format("(quasi{}.{})", line, col);
+    },
+    [&](const Unquote &) {
+      return std::format("(unquote{}.{})", line, col);
+    },
+    [&](const UnquoteSplice &) {
+      return std::format("(splice{}.{})", line, col);
+    }
+  }, *this);
 }
 
 /** Debug print for GTest */
@@ -105,6 +114,19 @@ auto lex(std::string_view src) -> std::expected<std::vector<Token>, std::string>
     } else if (c == '\'') {
       vals.emplace_back(start_line, start_col, Quote{});
       l.skip();
+    } else if (c == '`') {
+      vals.emplace_back(start_line, start_col, Quasiquote{});
+      l.skip();
+    } else if (c == ',') {
+      l.skip();
+      // could be either Unquote or UnquoteSplice
+      if (l.hasnext() && l.peeknext() == '@') {
+        vals.emplace_back(start_line, start_col, UnquoteSplice{});
+        l.skip();
+      }
+      else {
+        vals.emplace_back(start_line, start_col, Unquote{});
+      }
     } else if (c == '"') {
       l.skip();
 

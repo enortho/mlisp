@@ -12,7 +12,8 @@ auto Val::show() const -> std::string {
     [](const Nil &) { return std::string("nil"); },
     [](const Cons &c) { return std::format("(cons {} {})", c.car(), c.cdr()); },
     [](const Closure &) { return std::string("<lambda>"); },
-    [](const PrimitiveFn &pfn) { return std::format("<builtin:{}>", pfn.debug_name); }
+    [](const PrimitiveFn &pfn) { return std::format("<builtin:{}>", pfn.debug_name); },
+    [](const Macro &) { return std::format("<macro>"); }
   }, *this);
 }
 

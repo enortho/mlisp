@@ -41,6 +41,8 @@ struct Parser {
     } else if (std::holds_alternative<LParen>(t)) {
       skip();
       return parse_tail();
+    } else if (std::holds_alternative<RParen>(t)) {
+      return std::unexpected(std::format("{}:{}: Unterminated )", t.line, t.col));
     } else if (std::holds_alternative<Quote>(t)) {
       skip();
       auto maybe_next_expr = parse_one();
@@ -52,9 +54,50 @@ struct Parser {
         .car = std::make_unique<Expr>(SymbolE{"quote"}), 
         .cdr = std::make_unique<Expr>(ConsE{.car = std::make_unique<Expr>(std::move(next_expr)), .cdr = std::make_unique<Expr>(NilE{})})
       };
+    } else if (std::holds_alternative<Quasiquote>(t)) {
+      /* `(e1 e2 ... en) -> (` (e1 e2 ... en))\
+         `a -> (` a) 
+       */
+      skip();
+      auto maybe_next_expr = parse_one();
+      if (!maybe_next_expr.has_value()) return maybe_next_expr;
+      Expr next_expr = std::move(maybe_next_expr.value());
+      return ConsE {
+        .car = std::make_unique<Expr>(SymbolE{"`"}),
+        .cdr = std::make_unique<Expr>(ConsE {
+          .car = std::make_unique<Expr>(std::move(next_expr)),
+          .cdr = std::make_unique<Expr>(NilE{})
+        })
+      };
+    }
+    else if (std::holds_alternative<Unquote>(t)) {
+      skip();
+      auto maybe_next_expr = parse_one();
+      if (!maybe_next_expr.has_value()) return maybe_next_expr;
+      Expr next_expr = std::move(maybe_next_expr.value());
 
-    } else if (std::holds_alternative<RParen>(t)) {
-      return std::unexpected(std::format("{}:{}: Unterminated )", t.line, t.col));
+      // make ,x -> (, x) 
+      return ConsE {
+        .car = std::make_unique<Expr>(SymbolE{","}),
+        .cdr = std::make_unique<Expr>(ConsE {
+          .car = std::make_unique<Expr>(std::move(next_expr)),
+          .cdr = std::make_unique<Expr>(NilE{}),
+        })
+      };
+    }
+    else if (std::holds_alternative<UnquoteSplice>(t)) {
+      skip();
+      auto maybe_next_expr = parse_one();
+      if (!maybe_next_expr) return maybe_next_expr;
+      Expr next_expr = std::move(maybe_next_expr.value());
+      // make ,@x -> (,@ x)
+      return ConsE {
+        .car = std::make_unique<Expr>(SymbolE{",@"}),
+        .cdr = std::make_unique<Expr>(ConsE {
+          .car = std::make_unique<Expr>(std::move(next_expr)),
+          .cdr = std::make_unique<Expr>(NilE{})
+        })
+      };
     }
     return std::unexpected(std::format("Unknown Token {}", t.show()));
   }

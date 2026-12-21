@@ -40,6 +40,13 @@ struct Closure {
   auto arity() const -> int { return parameters.size(); }
   bool operator==(const Closure &other) const { return this==&other; }
 };
+struct Macro {
+  std::shared_ptr<Env> env;
+  std::vector<Symbol> parameters;
+  lptr body;
+  auto arity() const -> int { return parameters.size(); }
+  bool operator==(const Macro &other) const { return this==&other; }
+};
 
 using PrimitiveImpl = Val (*)(std::span<const Val> args, Env &);
 struct PrimitiveFn {
@@ -48,7 +55,7 @@ struct PrimitiveFn {
   bool operator==(const PrimitiveFn &other) const { return debug_name==other.debug_name; }
 };
 
-using ValBase = std::variant<String, Symbol, Int, Nil, Cons, Closure, PrimitiveFn>;
+using ValBase = std::variant<String, Symbol, Int, Nil, Cons, Closure, PrimitiveFn, Macro>;
 
 void PrintTo(const Val &val, std::ostream *os);
 

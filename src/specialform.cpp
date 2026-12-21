@@ -192,6 +192,6 @@ namespace SpecialForms {
     .max_args = std::nullopt,
     .handler = sf_and,
   };
-  
+
   std::array<SpecialForm, SPECIAL_FORM_COUNT> All = {If, Progn, Quote, Lambda, Set, Define, Or, And};
 };

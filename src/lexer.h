@@ -27,8 +27,20 @@ struct SymbolL {
 struct Quote {
   bool operator==(const Quote&) const = default;
 };
+// `
+struct Quasiquote {
+  bool operator==(const Quasiquote&) const = default;
+};
+// ,
+struct Unquote {
+  bool operator==(const Unquote &) const = default;
+};
+// ,@
+struct UnquoteSplice {
+  bool operator==(const UnquoteSplice &) const = default;
+};
 
-using TokenBase = std::variant<LParen, RParen, IntL, StringL, SymbolL, Quote>;
+using TokenBase = std::variant<LParen, RParen, IntL, StringL, SymbolL, Quote, Quasiquote, Unquote, UnquoteSplice>;
 
 struct Token : TokenBase {
   using TokenBase::variant;

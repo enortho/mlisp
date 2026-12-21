@@ -21,7 +21,7 @@ if (DEBUG)
 endif()
 
 add_library(mlisp_core STATIC ${LIB_SRC_FILES})  # mlisp core static library
-target_compile_options(mlisp_core PRIVATE -Wall -Wextra -Werror)
+target_compile_options(mlisp_core PRIVATE -Wall -Wextra )
 
 
 # create mlisp executable

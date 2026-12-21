@@ -93,6 +93,10 @@ auto Interpreter::eval(Val &val, const std::shared_ptr<Env> &env) -> Val {
 
       // now call the closure!
       return eval(heap.deref(closure->body), closure->env);
+    } else if (const Macro *macro = std::get_if<Macro>(&should_be_callable)) {
+      // don't evaluate the args before passing into the macro, but do eval what comes out after calling it! a backwards function yipee
+      auto unevald_args = vector_from_cons(heap.deref(cons->cdr), heap);
+      
     }
     else if (const PrimitiveFn *primitivefn = std::get_if<PrimitiveFn>(&should_be_callable)) {
       // gather the remaining things into a span (vector)
