@@ -7,7 +7,7 @@
     {
       "type": "lldb",
       "request": "launch",
-      "name": "Run",
+      "name": "Run Debug",
       "program": "${workspaceFolder}/build/mlisp",
       "args": [],
       "cwd": "${workspaceFolder}"
@@ -15,10 +15,22 @@
     {
       "type": "lldb",
       "request": "launch",
-      "name": "Run Tests",
+      "name": "Run Tests Debug",
       "program": "${workspaceFolder}/build/mlisp_test",
       "args": [],
       "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Run Debug (GDB)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/mlisp",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}",
+      "environment": [],
+      "externalConsole": false,
+      "MIMode": "gdb"
     }
 
   ]
