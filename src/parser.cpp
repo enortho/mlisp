@@ -1,7 +1,6 @@
 #include "parser.h"
 #include "expr.h"
 #include "lexer.h"
-#include "overloads.h"
 #include <expected>
 #include <memory>
 #include <span>
@@ -44,7 +43,16 @@ struct Parser {
       return parse_tail();
     } else if (std::holds_alternative<Quote>(t)) {
       skip();
-      // do somethinggg
+      auto maybe_next_expr = parse_one();
+      if (!maybe_next_expr.has_value()) return maybe_next_expr;
+      Expr next_expr = std::move(maybe_next_expr.value());
+
+      // make 'x -> (quote x)
+      return ConsE{
+        .car = std::make_unique<Expr>(SymbolE{"quote"}), 
+        .cdr = std::make_unique<Expr>(ConsE{.car = std::make_unique<Expr>(std::move(next_expr)), .cdr = std::make_unique<Expr>(NilE{})})
+      };
+
     } else if (std::holds_alternative<RParen>(t)) {
       return std::unexpected(std::format("{}:{}: Unterminated )", t.line, t.col));
     }
@@ -60,12 +68,12 @@ struct Parser {
     
     auto maybe_car = parse_one();
     if (!maybe_car.has_value())
-      return std::unexpected(std::move(maybe_car.error()));
+      return maybe_car;
     Expr car = std::move(maybe_car.value());
     assert(!done());
     auto maybe_cdr = parse_tail();
     if (!maybe_cdr.has_value())
-      return std::unexpected(std::move(maybe_cdr.error()));
+      return maybe_car;
     Expr cdr = std::move(maybe_cdr.value());
     
     

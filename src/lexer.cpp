@@ -104,6 +104,7 @@ auto lex(std::string_view src) -> std::expected<std::vector<Token>, std::string>
       l.skip();
     } else if (c == '\'') {
       vals.emplace_back(start_line, start_col, Quote{});
+      l.skip();
     } else if (c == '"') {
       l.skip();
 
