@@ -91,11 +91,16 @@ auto Primitive::minus(std::span<const Val> args, Env &) -> Val {
   return Val{Int{difference}};
 }
 
-auto Primitive::print(std::span<const Val> args, Env &) -> Val {
-  for (const auto &arg : args) {
-    std::print("{} ", arg.show());
-  }
-  std::println("\n");
+auto Primitive::print(std::span<const Val> args, Env &e) -> Val {
+  auto last_index = args.size() - 1;
+  for (size_t i = 0; const auto &arg : args) {
 
+    std::print("{}", e.heap.pprint(arg));
+    if (i != last_index) {
+      std::print(" ");
+    }
+    ++i;
+  }
+  std::println();
   return Val::nil;
 }
