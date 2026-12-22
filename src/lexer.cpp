@@ -80,6 +80,9 @@ auto Token::show() const -> std::string {
     },
     [&](const UnquoteSplice &) {
       return std::format("(splice{}.{})", line, col);
+    },
+    [&](const Period &) {
+      return std::format("(period{}.{})", line, col);
     }
   }, *this);
 }
@@ -117,6 +120,9 @@ auto lex(std::string_view src) -> std::expected<std::vector<Token>, std::string>
       l.skip();
     } else if (c == '`') {
       vals.emplace_back(start_line, start_col, Quasiquote{});
+      l.skip();
+    } else if (c == '.') {
+      vals.emplace_back(start_line, start_col, Period());
       l.skip();
     } else if (c == ',') {
       l.skip();

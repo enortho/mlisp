@@ -116,3 +116,15 @@ TEST(LexTest, EndInNewline) {
   EXPECT_EQ(tokens[0], Token(2,0,IntL{2}));
 
 }
+
+TEST(LexTest, ADotB) {
+  auto res = lex("(a .\nb)");
+  EXPECT_TRUE(res.has_value());
+  auto tokens = std::move(res.value());
+  EXPECT_EQ(tokens.size(), 5);
+  EXPECT_EQ(tokens[0], Token(1,0,LParen{}));
+  EXPECT_EQ(tokens[1], Token(1,1,SymbolL{"a"}));
+  EXPECT_EQ(tokens[2], Token(1, 3, Period{}));
+  EXPECT_EQ(tokens[3], Token(2,0, SymbolL{"b"}));
+  EXPECT_EQ(tokens[4], Token(2,1,RParen{}));
+}

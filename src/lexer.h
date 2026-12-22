@@ -40,7 +40,11 @@ struct UnquoteSplice {
   bool operator==(const UnquoteSplice &) const = default;
 };
 
-using TokenBase = std::variant<LParen, RParen, IntL, StringL, SymbolL, Quote, Quasiquote, Unquote, UnquoteSplice>;
+struct Period {
+  bool operator==(const Period &) const = default;
+};
+
+using TokenBase = std::variant<LParen, RParen, IntL, StringL, SymbolL, Quote, Quasiquote, Unquote, UnquoteSplice, Period>;
 
 struct Token : TokenBase {
   using TokenBase::variant;

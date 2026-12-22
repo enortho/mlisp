@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 #include <lexer.h>
+#include <memory>
 #include <parser.h>
 #include <expr.h>
 
@@ -89,4 +90,15 @@ TEST(Parser, QuasiquoteProgn) {
       SymbolE{"a"}, 
       exprlist(SymbolE{","}, SymbolE{"b"}),
       exprlist(SymbolE{",@"}, SymbolE{"c"}))));
+}
+
+TEST(Parser, ADotB) {
+  auto res = lex_parse("(a . b)");
+  EXPECT_TRUE(res.has_value());
+  auto val = std::move(res.value());
+  EXPECT_EQ(val.size(), 1);
+  EXPECT_EQ(val[0], Expr{ConsE(
+    std::make_unique<Expr>(SymbolE{"a"}), 
+    std::make_unique<Expr>(SymbolE{"b"})
+  )});
 }
