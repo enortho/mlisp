@@ -99,11 +99,9 @@ auto Interpreter::eval(Val &val, const std::shared_ptr<Env> &env) -> Val {
       // bind the args
       auto param_count = closure->base.parameters.size();
 
-      // TODO: create another environment to bind the args so that the closures captured is not modified during subsequent calls (i think this is happening now and its just not being tested for)
-      // - i think it should still be OK and pushing new bindings in should shadow the old ones
       // TODO: would love to not need to make a shared_ptr for this, since this temp env should not escape this procedure (?) and stack-allocation should be sufficient, i need to think about that more maybe if it can escape
-      //std::shared_ptr<Env> temp_env = std::make_shared<Env>(heap); (dont do it yet so i can write tests that fail, fix it, then watch them pass)
-      //temp_env->parent = closure->base.env;
+      std::shared_ptr<Env> temp_env = std::make_shared<Env>(heap);
+      temp_env->parent = closure->base.env;
       if (closure->base.is_variadic) {
         assert(param_count - 1 <= arg_count); // the last and extra args should be placed into a list bound do the last param
         //((lambda (a . b) ...) 1 2) -> a = 1, b = (2)
@@ -142,8 +140,8 @@ auto Interpreter::eval(Val &val, const std::shared_ptr<Env> &env) -> Val {
         Val head = heap.deref(rest_list);
 
         const Symbol &name = closure->base.parameters.at(param_count - 1);
-        closure->base.env->push(name, head);
-        return eval(heap.deref(closure->base.body), closure->base.env);
+        temp_env->push(name, head);
+        return eval(heap.deref(closure->base.body), temp_env);
       }
       else {
         // this should have been validated previously
@@ -151,14 +149,15 @@ auto Interpreter::eval(Val &val, const std::shared_ptr<Env> &env) -> Val {
         for (size_t i = 0; i < arg_count; ++i) {
           const Symbol &name = closure->base.parameters[i];
           auto &&evald_arg = eval(unevald_args[i], env);
-          closure->base.env->push(name,  evald_arg);
+          temp_env->push(name,  evald_arg);
         }
-        return eval(heap.deref(closure->base.body), closure->base.env);
+        return eval(heap.deref(closure->base.body), temp_env);
       }
     } else if (const Macro *macro = std::get_if<Macro>(&should_be_callable)) {
       if (!is_proper_list(val)) throw std::runtime_error("Form must be a proper list");
       // (<macro> arg1 arg2 arg3)
-
+      std::shared_ptr<Env> temp_env = std::make_shared<Env>(heap);
+      temp_env->parent = macro->base.env;
       std::vector<Val> unevald_args;
       // collect args into vector for convenience
       Val args = heap.deref(cons->cdr);
@@ -188,7 +187,7 @@ auto Interpreter::eval(Val &val, const std::shared_ptr<Env> &env) -> Val {
         for (size_t i = 0; i < param_count - 1; ++i) {
           const auto &name = macro->base.parameters.at(i);
           const auto &unevald_arg = unevald_args.at(i);
-          macro->base.env->push(name, unevald_arg);
+          temp_env->push(name, unevald_arg);
         }
 
         // for the last parameter, collect all remaining args into a list and bind the list to the last parameter
@@ -199,8 +198,8 @@ auto Interpreter::eval(Val &val, const std::shared_ptr<Env> &env) -> Val {
           rest_list = heap.alloc(Cons{.car = val, .cdr = rest_list});
         }
         const auto &rest_parameter_name = macro->base.parameters.at(param_count - 1);
-        macro->base.env->push(rest_parameter_name, heap.deref(rest_list));
-        Val code_to_run = eval(heap.deref(macro->base.body), macro->base.env);
+        temp_env->push(rest_parameter_name, heap.deref(rest_list));
+        Val code_to_run = eval(heap.deref(macro->base.body), temp_env);
         return eval(code_to_run, env);
       }
       else {
@@ -211,7 +210,7 @@ auto Interpreter::eval(Val &val, const std::shared_ptr<Env> &env) -> Val {
           ++i;
         }
         // generate the code in the caputred environment
-        Val code_to_run = eval(heap.deref(macro->base.body), macro->base.env);
+        Val code_to_run = eval(heap.deref(macro->base.body), temp_env);
 
         // evaluate the code in the caller's environment!!!
         return eval(code_to_run, env);

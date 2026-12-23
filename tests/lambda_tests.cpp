@@ -16,3 +16,18 @@ TEST(Lambda, LambdaADotBB) {
   EXPECT_TRUE(interpreter.heap.value_equal(res, expected));
 }
 
+TEST(Lambda, LambdaNeedsNewEnvEachCall) {
+  /* 
+   * Had issue before where old bindings are added to the closure's env and made it constantly grow
+   * and sometimes shadow new bindings
+   */
+  Interpreter interpreter;
+  auto src = "(progn (define swap-until-stop (lambda (a b)"
+                                     "(if (equal a 'stop)"
+                                     "    (list a b)"
+                                     "    (swap-until-stop b a))))"
+                          "(swap-until-stop 'x 'stop))";
+  auto res = eval_one(interpreter, src);
+  auto expected = eval_one(interpreter, "'(stop x)");
+  EXPECT_TRUE(interpreter.heap.value_equal(res, expected));
+}

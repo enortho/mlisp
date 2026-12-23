@@ -36,3 +36,10 @@ TEST(Stdlib,  FilterEq0) {
   auto expected = eval_one(interpreter, "'(0 0 0)");
   EXPECT_TRUE(interpreter.heap.value_equal(res, expected));
 }
+
+TEST(Stdlib, Append12345) {
+  Interpreter interpreter;
+  auto res = eval_one(interpreter, "(append '(1 2 3) '(4 5))");
+  auto expected = eval_one(interpreter, "'(1 2 3 4 5)");
+  EXPECT_TRUE(interpreter.heap.value_equal(res, expected));
+}
