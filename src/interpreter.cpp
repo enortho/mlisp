@@ -2,6 +2,7 @@
 #include "lptr.h"
 #include "primitive.h"
 #include "overloads.h"
+#include "stdlib_lisp.h"
 #include "specialform.h"
 #include "parser.h"
 #include "val.h"
@@ -18,6 +19,7 @@ Interpreter::Interpreter()
   : heap{}, 
     global_env{std::make_shared<Env>(this->heap)} {
       bind_primitives();
+      load_stdlib();
     }
 
 auto Interpreter::read_in(const Expr &expr) -> Val {
@@ -40,6 +42,16 @@ auto Interpreter::bind_primitives() -> void {
   }
   global_env->set(Symbol{"nil"}, Val::nil);
   global_env->set(Symbol{"t"}, Symbol{"t"});
+}
+
+auto Interpreter::load_stdlib() -> void {
+  auto src = std_lib_src();
+  auto res = lex_parse(src);
+  if (!res.has_value()) throw std::runtime_error(std::format("std.lisp: {}", res.error()));
+
+  for (const auto &expression : res.value()) {
+    eval(expression);
+  }
 }
 
 auto Interpreter::val_equal(const Val &v1, const Val &v2) -> bool {
@@ -96,7 +108,7 @@ auto Interpreter::eval(Val &val, const std::shared_ptr<Env> &env) -> Val {
         throw std::runtime_error(std::format("Function requires at least {} args, received {}", minargs, arg_count));
       }
       if (maxargs.has_value() && arg_count > maxargs.value()) {
-        throw std::runtime_error(std::format("Function requires at most {} args, received {}", minargs, arg_count));
+        throw std::runtime_error(std::format("Function requires at most {} args, received {}", maxargs.value(), arg_count));
       }
 
       // bind the args
@@ -181,14 +193,14 @@ auto Interpreter::eval(Val &val, const std::shared_ptr<Env> &env) -> Val {
         throw std::runtime_error(std::format("Macro requires at least {} args, received {}", minargs, arg_count));
       }
       if (maxargs.has_value() && arg_count > maxargs.value()) {
-        throw std::runtime_error(std::format("Macro requires at most {} args, received {}", minargs, arg_count));
+        throw std::runtime_error(std::format("Macro requires at most {} args, received {}", maxargs.value(), arg_count));
       }
 
       auto param_count = macro->base.parameters.size();
       if (macro->base.is_variadic) {
         assert(param_count <= arg_count);
         // bind the all except the first parameter
-        for (size_t i = 0; i < arg_count - 2; ++i) {
+        for (size_t i = 0; i < arg_count - 1; ++i) {
           const auto &name = macro->base.parameters[i];
           const auto &unevald_arg = unevald_args[i];
           macro->base.env->push(name, unevald_arg);

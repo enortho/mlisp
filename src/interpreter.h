@@ -27,6 +27,7 @@ struct Interpreter {
 
 private:
   auto bind_primitives() -> void;
+  auto load_stdlib() -> void;
   auto handle_special_forms(Val &v, const std::shared_ptr<Env> &) -> std::optional<Val>;
   auto get_nth(Val &, int n) -> std::optional<std::reference_wrapper<Val>>;
   

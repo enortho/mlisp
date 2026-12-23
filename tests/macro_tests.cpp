@@ -47,3 +47,38 @@ TEST(Macro, MacroADotBA) {
   auto expected = eval_one(interpreter, "5");
   EXPECT_TRUE(interpreter.heap.value_equal(res, expected));
 }
+
+TEST(Macro, QuoteFoo) {
+  Interpreter interpreter;
+  auto res = eval_one(interpreter, "((mlambda (x) (list 'quote x)) foo)");
+  auto expected = eval_one(interpreter, "'foo");
+  EXPECT_TRUE(interpreter.heap.value_equal(res, expected));
+}
+
+TEST(Macro, QuoteAB) {
+  Interpreter interpreter;
+  auto res = eval_one(interpreter, "((mlambda (x y) (list 'quote y)) a b)");
+  auto expected = eval_one(interpreter, "'b");
+  EXPECT_TRUE(interpreter.heap.value_equal(res, expected));
+}
+
+TEST(Macro, QuoteXR123) {
+  Interpreter interpreter;
+  auto res = eval_one(interpreter, "((mlambda (x . r) (list 'quote r)) 1 2 3)");
+  auto expected = eval_one(interpreter, "'(2 3)");
+  EXPECT_TRUE(interpreter.heap.value_equal(res, expected));
+}
+
+TEST(Macro, QuoteXYR123) {
+  Interpreter interpreter;
+  auto res = eval_one(interpreter, "((mlambda (x y . r) (list 'quote r)) 1 2 3)");
+  auto expected = eval_one(interpreter, "'(3)");
+  EXPECT_TRUE(interpreter.heap.value_equal(res, expected));
+}
+
+TEST(Macro, DefunAddIgnoreRest) {
+  Interpreter interpreter;
+  auto res = eval_one(interpreter, "(progn (defun addignore (a b . c) (+ a b)) (addignore 1 2 3 4 5))");
+  auto expected = eval_one(interpreter, "3");
+  EXPECT_TRUE(interpreter.heap.value_equal(res, expected));
+}

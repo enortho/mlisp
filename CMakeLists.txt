@@ -23,6 +23,8 @@ endif()
 add_library(mlisp_core STATIC ${LIB_SRC_FILES})  # mlisp core static library
 target_compile_options(mlisp_core PRIVATE -Wall -Wextra )
 
+# include lib/.... so that we can see them at compile time
+target_include_directories(mlisp_core PRIVATE ${CMAKE_SOURCE_DIR}/lib)
 
 # create mlisp executable
 add_executable(mlisp src/main.cpp)
