@@ -127,7 +127,7 @@ auto Interpreter::eval(Val &val, const std::shared_ptr<Env> &env) -> Val {
         // - so drop the first (param_count - 2) args, and put the rest into a list (rest_list)
         auto iter = 
           unevald_args 
-          | std::views::drop(param_count - 2);
+          | std::views::drop(param_count - 1);
         // modify unevald_args to evaluate the rest of the args!!
         // IMPORTANT: can't do this in the loop that builds the list since that iterates in reverse
         // - (we want to evaluate parameters in order)
@@ -197,7 +197,7 @@ auto Interpreter::eval(Val &val, const std::shared_ptr<Env> &env) -> Val {
         // for the last parameter, collect all remaining args into a list and bind the list to the last parameter
         // like in the lambda variadic case, we skip the first param_count-2 terms
         lptr rest_list = heap.alloc(Val::nil);
-        for (const auto &unevald_arg : unevald_args | std::views::drop(param_count - 2) | std::views::reverse) {
+        for (const auto &unevald_arg : unevald_args | std::views::drop(param_count - 1) | std::views::reverse) {
           lptr val = heap.alloc(unevald_arg);
           rest_list = heap.alloc(Cons{.car = val, .cdr = rest_list});
         }
