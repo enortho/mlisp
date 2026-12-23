@@ -82,3 +82,10 @@ TEST(Macro, DefunAddIgnoreRest) {
   auto expected = eval_one(interpreter, "3");
   EXPECT_TRUE(interpreter.heap.value_equal(res, expected));
 }
+
+TEST(Macro, DefunAddIgnore12) {
+  Interpreter interpreter;
+  auto res = eval_one(interpreter, "(progn (defun addignore (a b . c) (+ a b)) (addignore 1 2))");
+  auto expected = eval_one(interpreter, "3");
+  EXPECT_TRUE(interpreter.heap.value_equal(res, expected));
+}

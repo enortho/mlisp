@@ -7,11 +7,11 @@ auto Primitive::equal(std::span<const Val> args, Env &env) -> Val {
   if (args.empty()) {
     return Val{Symbol{"t"}};
   }
- const Val &first = args.at(0);
+  const Val &first = args.at(0);
   auto n = args.size();
   for (size_t i = 1; i < n; ++i) {
     if (!env.heap.value_equal(first, args[i])) {
-      return Val{Nil{}};
+      return Val::nil;
     }
   }
   return Val{Symbol{"t"}};

@@ -21,7 +21,6 @@ struct Interpreter {
   auto eval(Val &, const std::shared_ptr<Env> &) -> Val;
   auto eval(const Expr &) -> Val;
   auto read_in(const Expr &) -> Val;
-  auto val_equal(const Val &v1, const Val &v2) -> bool;
 
   auto gc() -> void;
 

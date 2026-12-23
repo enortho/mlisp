@@ -20,6 +20,7 @@ Interpreter::Interpreter()
     global_env{std::make_shared<Env>(this->heap)} {
       bind_primitives();
       load_stdlib();
+      gc(); // cleanup after loading the stdlib
     }
 
 auto Interpreter::read_in(const Expr &expr) -> Val {
@@ -52,22 +53,6 @@ auto Interpreter::load_stdlib() -> void {
   for (const auto &expression : res.value()) {
     eval(expression);
   }
-}
-
-auto Interpreter::val_equal(const Val &v1, const Val &v2) -> bool {
-  // regular == should work as needed for non-cons values
-  // for cons values chase the references
-  return v1 == v2 || std::visit(overloads {
-    [&](const Cons &c1) {
-      if (const Cons *c2 = std::get_if<Cons>(&v2)) {
-        bool cars_equal = val_equal(heap.deref(c1.car), heap.deref(c2->car));
-        if (!cars_equal) return false;
-        return val_equal(heap.deref(c1.cdr), heap.deref(c2->cdr));
-      }
-      return false;
-    },
-    [&](const auto &) { return false; },
-  }, v1);
 }
 
 auto Interpreter::eval(Val &val, const std::shared_ptr<Env> &env) -> Val {
@@ -120,7 +105,7 @@ auto Interpreter::eval(Val &val, const std::shared_ptr<Env> &env) -> Val {
       //std::shared_ptr<Env> temp_env = std::make_shared<Env>(heap); (dont do it yet so i can write tests that fail, fix it, then watch them pass)
       //temp_env->parent = closure->base.env;
       if (closure->base.is_variadic) {
-        assert(param_count <= arg_count); // the last and extra args should be placed into a list bound do the last param
+        assert(param_count - 1 <= arg_count); // the last and extra args should be placed into a list bound do the last param
         //((lambda (a . b) ...) 1 2) -> a = 1, b = (2)
 
         // first handle all the non-rest args (so bind everything but the last parameter)
@@ -198,11 +183,11 @@ auto Interpreter::eval(Val &val, const std::shared_ptr<Env> &env) -> Val {
 
       auto param_count = macro->base.parameters.size();
       if (macro->base.is_variadic) {
-        assert(param_count <= arg_count);
-        // bind the all except the first parameter
-        for (size_t i = 0; i < arg_count - 1; ++i) {
-          const auto &name = macro->base.parameters[i];
-          const auto &unevald_arg = unevald_args[i];
+        assert(param_count - 1 <= arg_count);
+        // bind the all except the last parameter
+        for (size_t i = 0; i < param_count - 1; ++i) {
+          const auto &name = macro->base.parameters.at(i);
+          const auto &unevald_arg = unevald_args.at(i);
           macro->base.env->push(name, unevald_arg);
         }
 

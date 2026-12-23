@@ -6,6 +6,7 @@ TEST(GC, Int) {
   Interpreter interpreter;
   auto initial = interpreter.heap.used_slots();
   auto _ = eval_one(interpreter, "1");
+  interpreter.gc();
   auto after = interpreter.heap.used_slots();
   EXPECT_EQ(initial, after);
 }
@@ -14,6 +15,7 @@ TEST(GC, String) {
   Interpreter interpreter;
   auto initial = interpreter.heap.used_slots();
   auto _ = eval_one(interpreter, "\"hi!!!\"");
+  interpreter.gc();
   auto after = interpreter.heap.used_slots();
   EXPECT_EQ(initial, after);
 }

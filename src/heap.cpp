@@ -112,16 +112,29 @@ auto Heap::display_memory_usage() const -> std::string {
 }
 
 auto Heap::value_equal(const Val &v1, const Val &v2) -> bool {
-  if (v1 == v2) return true;
-  if (const Cons *c1 = std::get_if<Cons>(&v1)) {
-    if (const Cons *c2 = std::get_if<Cons>(&v2)) {
-      bool cars_equal = value_equal(deref(c1->car), deref(c2->car));
+  // regular == should MOSTLY work as needed for non-cons values. the exception is if reachable is different which may be true if one value is allocd and one is not
+  // for cons values chase the references
+  return v1 == v2 || std::visit(overloads {
+    [&](const Cons &c1, const Cons &c2) {
+      bool cars_equal = value_equal(deref(c1.car), deref(c2.car));
       if (!cars_equal) return false;
-      return value_equal(deref(c1->cdr), deref(c2->cdr)); // hope theres no circular lptr references!
-    }
-    return false;
-  }
-  return false;
+      return value_equal(deref(c1.cdr), deref(c2.cdr));
+    },
+    [](const Nil &, const Nil &) { return true; },
+    [](const Int &i1, const Int &i2) { return i1.n == i2.n; },
+    [](const Symbol &s1, const Symbol &s2) { return s1.s == s2.s; },
+    [](const String &s1, const String &s2) { return s1.s == s2.s; },
+    [](const Closure &a, const Closure &b) {
+      return a.base.env == b.base.env && a.base.body == b.base.body;
+    },
+    [](const Macro &a, const Closure &b) {
+      return a.base.env == b.base.env && a.base.body == b.base.body;
+    },
+    [](const PrimitiveFn &p1, const PrimitiveFn &p2) {
+      return p1.debug_name == p2.debug_name;
+    },
+    [](const auto &, const auto &) { return false; },
+  }, v1, v2);
 }
 
 auto Heap::mark_as_reachable(lptr ptr) -> void {

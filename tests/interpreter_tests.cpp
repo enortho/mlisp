@@ -51,7 +51,7 @@ TEST(Interpreter, Quote123) {
   Interpreter interpreter;
   auto evald_lhs = eval_one(interpreter, "(quote (1 2 3))");
   auto evald_rhs = eval_one(interpreter, "(cons 1 (cons 2 (cons 3 ())))");
-  EXPECT_TRUE(interpreter.val_equal(evald_lhs, evald_rhs));
+  EXPECT_TRUE(interpreter.heap.value_equal(evald_lhs, evald_rhs));
 }
 
 TEST(Interpreter, ConsNilNil) {
@@ -59,7 +59,7 @@ TEST(Interpreter, ConsNilNil) {
   auto evald_lhs = eval_one(interpreter, "(cons () ())");
   auto allocd_nil = interpreter.heap.alloc(Val::nil);
   auto rhs = Val{Cons{allocd_nil,allocd_nil}};
-  EXPECT_TRUE(interpreter.val_equal(evald_lhs, rhs));
+  EXPECT_TRUE(interpreter.heap.value_equal(evald_lhs, rhs));
 }
 
 TEST(Interpreter, ReadInString) {
@@ -78,7 +78,7 @@ TEST(Interpreter, ReadInProgn) {
   auto lhs = interpreter.read_in(exprs[0]);
   auto erhs = exprlist(SymbolE{"progn"});
   auto rhs = interpreter.read_in(erhs);
-  EXPECT_TRUE(interpreter.val_equal(lhs, rhs));
+  EXPECT_TRUE(interpreter.heap.value_equal(lhs, rhs));
 }
 
 TEST(Interpreter, Progn) {
@@ -224,7 +224,7 @@ TEST(Closure, Counter) {
            "(counter))";
   auto val = eval_one(interpreter, src);
   auto rhs = eval_one(interpreter, "(cons 1 (cons 1 0))");
-  EXPECT_TRUE(interpreter.val_equal(val, rhs));
+  EXPECT_TRUE(interpreter.heap.value_equal(val, rhs));
 }
 
 TEST(Closure, Counter2) {
@@ -239,7 +239,7 @@ TEST(Closure, Counter2) {
            "(counter))";
   auto val = eval_one(interpreter, src);
   auto rhs = eval_one(interpreter, "(cons 1(cons 1 0))");
-  EXPECT_TRUE(interpreter.val_equal(val, rhs));
+  EXPECT_TRUE(interpreter.heap.value_equal(val, rhs));
 }
 
 TEST(Closure, ConsCounterWithDecrement) {
@@ -257,7 +257,7 @@ TEST(Closure, ConsCounterWithDecrement) {
            "(define two (quote (1 1)))"
            "(cons one (cons two (cons one (cons zero ())))))";
   auto rhs = eval_one(interpreter, answer);
-  EXPECT_TRUE(interpreter.val_equal(val, rhs));
+  EXPECT_TRUE(interpreter.heap.value_equal(val, rhs));
 }
 
 TEST(Closure, ClosureAccessGlobalState) {
@@ -276,5 +276,5 @@ TEST(Closure, ClosureAccessGlobalState) {
     "(progn (define zero ()) (define one (quote (1))) (define two (quote (1 1)))"
            "(cons one (cons two (cons one ()))))";
   auto rhs = eval_one(interpreter, answer);
-  EXPECT_TRUE(interpreter.val_equal(lhs, rhs));
+  EXPECT_TRUE(interpreter.heap.value_equal(lhs, rhs));
 }
