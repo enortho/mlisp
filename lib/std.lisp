@@ -18,3 +18,15 @@
       l
       (cons (f (car l))
             (map f (cdr l)))))
+
+(defun filter (pred l)
+  (if (null l)
+      l
+      (if (pred (car l))
+          (cons (car l) (filter pred (cdr l)))
+          (filter pred (cdr l)))))
+
+(defun length (l)
+  (if (null l)
+      0
+      (+ 1 (length (cdr l)))))
