@@ -33,3 +33,17 @@ TEST(Macro, IncrementTwiceTwice) {
   auto res = eval_one(interpreter, src);
   EXPECT_EQ(res, Val{Int{8}});
 }
+
+TEST(Macro, MacroADotA) {
+  Interpreter interpreter;
+  auto res = eval_one(interpreter, "((mlambda (a . b) a) 1 2 3)");
+  auto expected = eval_one(interpreter, "1");
+  EXPECT_TRUE(interpreter.heap.value_equal(res, expected));
+}
+
+TEST(Macro, MacroADotBA) {
+  Interpreter interpreter;
+  auto res = eval_one(interpreter, "((mlambda (a . b) b) 1 + 2 3)");
+  auto expected = eval_one(interpreter, "5");
+  EXPECT_TRUE(interpreter.heap.value_equal(res, expected));
+}
