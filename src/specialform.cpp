@@ -51,24 +51,40 @@ auto sf_quote(const std::span<const Val> args, const shared_ptr<Env> &, std::fun
   return args.at(0);
 }
 
-auto sf_lambda(const std::span<const Val> args, const shared_ptr<Env> &env, std::function<Val(Val)>) -> Val {
+auto sf_callable(const std::span<const Val> args, const shared_ptr<Env> &env, bool is_macro) -> Val {
   const Val &original_parameter_list = args.at(0);
   Val parameter_list_head = args.at(0);
+  bool is_variadic = false;
   std::vector<Symbol> params;
-  // convert parameter list to a bunch of symbols (they all need to be symbols!)
-  while (const Cons *current = std::get_if<Cons>(&parameter_list_head)) {
-    const Val &should_be_symbol = env->heap.deref(current->car);
-    if (const Symbol *argument_symbol = std::get_if<Symbol>(&should_be_symbol)) {
-      params.push_back(*argument_symbol);
-      parameter_list_head = env->heap.deref(current->cdr);
-    } else {
+  // check if the form is like (lambda args ...)
+  // this is variadic!
+  if (const Symbol *sole_arg = std::get_if<Symbol>(&parameter_list_head)) {
+    params.push_back(*sole_arg);
+    is_variadic = true;
+  }
+  else { // the form is like (lambda (arg1 arg2 ...) ...)
+    // convert parameter list to a bunch of symbols (they all need to be symbols!)
+    while (const Cons *current = std::get_if<Cons>(&parameter_list_head)) {
+      const Val &should_be_symbol = env->heap.deref(current->car);
+      if (const Symbol *argument_symbol = std::get_if<Symbol>(&should_be_symbol)) {
+        params.push_back(*argument_symbol);
+        parameter_list_head = env->heap.deref(current->cdr);
+      } else {
+        throw std::runtime_error(std::format("lambda arguments must all be symbols, got {}", env->heap.pprint(original_parameter_list)));
+      }
+    }
+
+    
+    if (const Symbol *rest_param = std::get_if<Symbol>(&parameter_list_head)) {
+      // the params are like (a b c . d), d should be the rest parameter and all remaining args should be packed into a list
+      params.push_back(*rest_param);
+      is_variadic = true;
+    }
+    else if (!std::holds_alternative<Nil>(parameter_list_head)) {
       throw std::runtime_error(std::format("lambda arguments must all be symbols, got {}", env->heap.pprint(original_parameter_list)));
     }
   }
 
-  if (!std::holds_alternative<Nil>(parameter_list_head)) {
-    throw std::runtime_error(std::format("lambda arguments must all be symbols, got {}", env->heap.pprint(original_parameter_list)));
-  }
   // (lambda (a b c d) (launch-nukes) (+ a b c d))
   //         ^ args[0]  ^ args[1]      ^ args[2]
   // args 1.. are the body of the function!
@@ -87,56 +103,27 @@ auto sf_lambda(const std::span<const Val> args, const shared_ptr<Env> &env, std:
   std::shared_ptr<Env> new_env = std::make_shared<Env>(env->heap);
   new_env->parent = env;
 
-  return Val{Closure {
-    .env = new_env,
-    .parameters = std::move(params),
-    .body = body_ptr,
-  }};
-}
-
-auto sf_mlambda(const std::span<const Val> args, const shared_ptr<Env> &env, std::function<Val(Val)>) -> Val {
-  assert(args.size() >= 2);
-  const Val original_parameter_list = args.at(0);
-  Val parameter_list_head = args.at(0);
-  std::vector<Symbol> params;
-  // convert parameter list to a bunch of symbols (they all need to be symbols!)
-  while (const Cons *current = std::get_if<Cons>(&parameter_list_head)) {
-    const Val &should_be_symbol = env->heap.deref(current->car);
-    if (const Symbol *argument_symbol = std::get_if<Symbol>(&should_be_symbol)) {
-      params.push_back(*argument_symbol);
-      parameter_list_head = env->heap.deref(current->cdr);
-    } else {
-      throw std::runtime_error(std::format("mlambda arguments must all be symbols, got {}", env->heap.pprint(original_parameter_list)));
-    }
+  if (is_macro) {
+    return Val{Macro {
+      .base = {
+        .env = new_env,
+        .parameters = std::move(params),
+        .body = body_ptr,
+        .is_variadic = is_variadic,
+      }
+    }};
   }
-
-  if (!std::holds_alternative<Nil>(parameter_list_head)) {
-    throw std::runtime_error(std::format("mlambda arguments must all be symbols, got {}", env->heap.pprint(original_parameter_list)));
+  else {
+    return Val{Closure {
+      .base = {
+        .env = new_env,
+        .parameters = std::move(params),
+        .body = body_ptr,
+        .is_variadic= is_variadic,
+      }
+    }};
   }
-
-  // (mlambda (a b c d) (launch-nukes) (+ a b c d))
-  //          ^ args[0]  ^ args[1]      ^ args[2]
-  // args 1.. are the body of the function!
-  Val body = Val{Nil{}};  
-  // build up the body by prepending to it (iterate in reverse!!)
-  // drop 1 so that args[0] (the parameter list) is not included
-  auto backwards_body_forms = args | std::views::drop(1) | std::views::reverse;
-  for (const Val &arg : backwards_body_forms) {
-    lptr allocated_current_body = env->heap.alloc(body);
-    body = Val{Cons{.car = env->heap.alloc(arg), .cdr = allocated_current_body }};
-  }
-  // wrap them up in a progn! hope nobody shadows that progn name!!!
-  body = Cons{.car = env->heap.alloc(Symbol{"progn"}), .cdr = env->heap.alloc(body)};
-  lptr body_ptr = env->heap.alloc(body);
-
-  std::shared_ptr<Env> new_env = std::make_shared<Env>(env->heap);
-  new_env->parent = env;
-
-  return Val { Macro {
-    .env = new_env,
-    .parameters = std::move(params),
-    .body = body_ptr
-  }};
+  
 }
 
 auto sf_set(const std::span<const Val> args, const shared_ptr<Env> &env, std::function<Val(Val)> evaluate) -> Val {
@@ -210,13 +197,17 @@ namespace SpecialForms {
     .name = "lambda",
     .min_args = 2,
     .max_args = std::nullopt,
-    .handler = sf_lambda,
+    .handler = [](const std::span<const Val> args, const shared_ptr<Env> &env, std::function<Val(Val)>) {
+      return sf_callable(args, env, false);
+    },
   };
   const SpecialForm MacroLambda = SpecialForm {
     .name = "mlambda",
     .min_args = 2,
     .max_args = std::nullopt,
-    .handler = sf_mlambda,
+    .handler = [](const std::span<const Val> args, const shared_ptr<Env> &env, std::function<Val(Val)>) {
+      return sf_callable(args, env, true);
+    },
   };
   const SpecialForm Set = SpecialForm {
     .name = "set",

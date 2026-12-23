@@ -5,6 +5,8 @@
 #include <vector>
 #include "lptr.h"
 #include <span>
+#include <assert.h>
+#include <optional>
 struct Val;
 
 struct String {
@@ -32,20 +34,35 @@ struct Cons {
 };
 
 struct Env;
-struct Closure {
+
+struct CallableBase {
   std::shared_ptr<Env> env;
   std::vector<Symbol> parameters;
   lptr body;
+  bool is_variadic{};
+  auto min_params() const -> size_t {
+    auto psize = parameters.size();
+    // only param is rest param
+    if (is_variadic) {
+      assert(psize > 0); // should be true since all the rest params bind to the one arg
+      return psize - 1;
+    }
+    return psize;
+  }
+  auto max_params() const -> std::optional<size_t> {
+    if (is_variadic) return std::nullopt;
+    return parameters.size();
+  }
+  bool operator==(const CallableBase &other) const { return this==&other; }
+};
 
-  auto arity() const -> int { return parameters.size(); }
-  bool operator==(const Closure &other) const { return this==&other; }
+struct Closure {
+  CallableBase base;
+  bool operator==(const Closure &) const = default;
 };
 struct Macro {
-  std::shared_ptr<Env> env;
-  std::vector<Symbol> parameters;
-  lptr body;
-  auto arity() const -> int { return parameters.size(); }
-  bool operator==(const Macro &other) const { return this==&other; }
+  CallableBase base;
+  bool operator==(const Macro &) const = default;
 };
 
 using PrimitiveImpl = Val (*)(std::span<const Val> args, Env &);

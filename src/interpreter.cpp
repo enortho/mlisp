@@ -1,9 +1,9 @@
 #include "interpreter.h"
 #include "lptr.h"
-#include "parser.h"
 #include "primitive.h"
-#include "specialform.h"
 #include "overloads.h"
+#include "specialform.h"
+#include "parser.h"
 #include "val.h"
 #include <cassert>
 #include <format>
@@ -12,6 +12,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <variant>
+#include <ranges>
 
 Interpreter::Interpreter() 
   : heap{}, 
@@ -75,44 +76,149 @@ auto Interpreter::eval(Val &val, const std::shared_ptr<Env> &env) -> Val {
     auto &car = heap.deref(cons->car);
     auto should_be_callable = eval(car, env);
     if (const auto *closure = std::get_if<Closure>(&should_be_callable)) {
-      int remaining = closure->arity();
-      int list_arg_index = 1;  // arg1
-      int param_index = 0;
-      // evaluate + bind the args
-      while (remaining > 0) {
-        auto maybe_arg = get_nth(val, list_arg_index);
-        if (!maybe_arg.has_value()) throw std::runtime_error(std::format("Function has arity {}, called with {} args instead", closure->arity(), list_arg_index));
-        auto arg = std::move(maybe_arg.value());
-        const auto &&evald_arg = eval(arg, env);
-        const auto &symbol_to_bind_to = closure->parameters.at(param_index);
-        closure->env->push(symbol_to_bind_to, evald_arg);
-        --remaining;
-        ++list_arg_index;
-        ++param_index;
+      // need to loop through params and stuff
+      std::vector<Val> unevald_args;
+
+      Val args = heap.deref(cons->cdr);
+      while (const Cons *argcell = std::get_if<Cons>(&args)) {
+        auto arg = heap.deref(argcell->car);
+        unevald_args.push_back(arg);
+        args = heap.deref(argcell->cdr);
       }
 
-      // now call the closure!
-      return eval(heap.deref(closure->body), closure->env);
+      assert(std::holds_alternative<Nil>(args)); // is_proper_list check above should have stopped this
+
+      // validate that the arg count is okay
+      auto arg_count = unevald_args.size();
+      auto minargs = closure->base.min_params();
+      auto maxargs = closure->base.max_params();
+      if (arg_count < minargs) {
+        throw std::runtime_error(std::format("Function requires at least {} args, received {}", minargs, arg_count));
+      }
+      if (maxargs.has_value() && arg_count > maxargs.value()) {
+        throw std::runtime_error(std::format("Function requires at most {} args, received {}", minargs, arg_count));
+      }
+
+      // bind the args
+      auto param_count = closure->base.parameters.size();
+
+      // TODO: create another environment to bind the args so that the closures captured is not modified during subsequent calls (i think this is happening now and its just not being tested for)
+      // - i think it should still be OK and pushing new bindings in should shadow the old ones
+      // TODO: would love to not need to make a shared_ptr for this, since this temp env should not escape this procedure (?) and stack-allocation should be sufficient, i need to think about that more maybe if it can escape
+      //std::shared_ptr<Env> temp_env = std::make_shared<Env>(heap); (dont do it yet so i can write tests that fail, fix it, then watch them pass)
+      //temp_env->parent = closure->base.env;
+      if (closure->base.is_variadic) {
+        assert(param_count <= arg_count); // the last and extra args should be placed into a list bound do the last param
+        //((lambda (a . b) ...) 1 2) -> a = 1, b = (2)
+
+        // first handle all the non-rest args (so bind everything but the last parameter)
+        for (size_t i = 0; i < param_count - 1; ++i) {
+          const Symbol &name = closure->base.parameters[i];
+          auto &&evald_arg = eval(unevald_args[i], env);
+          closure->base.env->push(name, evald_arg);
+        }
+
+        // example:
+        //.       i is  0 1 2   3 4 5
+        // lambda has   a b c . v (parameters)
+        // called with  4 5 6   7 8 9 (arguments)
+        // up to this point, we have bound a=4,b=5,c=2
+        // still need to process indices 3 to 5 in the args (param_count - 1) to (arg_count - 1)
+        // - so drop the first (param_count - 2) args, and put the rest into a list (rest_list)
+        auto iter = 
+          unevald_args 
+          | std::views::drop(param_count - 2);
+        // modify unevald_args to evaluate the rest of the args!!
+        // IMPORTANT: can't do this in the loop that builds the list since that iterates in reverse
+        // - (we want to evaluate parameters in order)
+        for (Val &unevald_arg : iter) {
+          unevald_arg = eval(unevald_arg, env);
+        }
+        // CAREFUL:: i reused the same vector so as to not allocate now, but the name unevald_args isnt accurate after this
+
+        // reverse so that building the list with cons is in the correct order
+        lptr rest_list = heap.alloc(Val::nil);
+        for (Val &arg : iter | std::views::reverse) {
+          auto allocd = heap.alloc(arg);
+          rest_list = heap.alloc(Cons{.car=allocd, .cdr = rest_list});
+        }
+        Val head = heap.deref(rest_list);
+
+        const Symbol &name = closure->base.parameters.at(param_count - 1);
+        closure->base.env->push(name, head);
+        return eval(heap.deref(closure->base.body), closure->base.env);
+      }
+      else {
+        // this should have been validated previously
+        assert(param_count == arg_count);
+        for (size_t i = 0; i < arg_count; ++i) {
+          const Symbol &name = closure->base.parameters[i];
+          auto &&evald_arg = eval(unevald_args[i], env);
+          closure->base.env->push(name,  evald_arg);
+        }
+        return eval(heap.deref(closure->base.body), closure->base.env);
+      }
     } else if (const Macro *macro = std::get_if<Macro>(&should_be_callable)) {
       if (!is_proper_list(val)) throw std::runtime_error("Form must be a proper list");
-      // don't evaluate the args before passing into the macro, but do eval what comes out after calling it! a backwards function yipee
-      int remaining = macro->arity();
-      int list_arg_index = 1; // start at arg1 like in lambda
-      int param_index = 0;  // index for the parameters in the macro
-      while (remaining > 0) {
-        auto maybe_arg = get_nth(val, list_arg_index);
-        if (!maybe_arg.has_value()) throw std::runtime_error(std::format("Macro has arity {}, called with {} args instead", macro->arity(), list_arg_index));
-        Val &arg = std::move(maybe_arg.value());
+      // (<macro> arg1 arg2 arg3)
 
-        const Symbol &symbol_to_bind_to = macro->parameters.at(param_index);
-        macro->env->push(symbol_to_bind_to, arg);
-
-        --remaining;
-        ++list_arg_index;
-        ++param_index;
+      std::vector<Val> unevald_args;
+      // collect args into vector for convenience
+      Val args = heap.deref(cons->cdr);
+      while (const Cons *should_be_cons = std::get_if<Cons>(&args)) {
+        auto &&head = heap.deref(should_be_cons->car);
+        unevald_args.push_back(head);
+        args = heap.deref(should_be_cons->cdr);
       }
-      Val code_to_eval = eval(heap.deref(macro->body), macro->env);
-      return eval(code_to_eval, env);
+      assert(std::holds_alternative<Nil>(args)); // is_proper_list check above should handle this
+      
+      // validate args
+      auto arg_count = unevald_args.size();
+      auto minargs = macro->base.min_params();
+      auto maxargs = macro->base.max_params();
+
+      if (arg_count < minargs) {
+        throw std::runtime_error(std::format("Macro requires at least {} args, received {}", minargs, arg_count));
+      }
+      if (maxargs.has_value() && arg_count > maxargs.value()) {
+        throw std::runtime_error(std::format("Macro requires at most {} args, received {}", minargs, arg_count));
+      }
+
+      auto param_count = macro->base.parameters.size();
+      if (macro->base.is_variadic) {
+        assert(param_count <= arg_count);
+        // bind the all except the first parameter
+        for (size_t i = 0; i < arg_count - 2; ++i) {
+          const auto &name = macro->base.parameters[i];
+          const auto &unevald_arg = unevald_args[i];
+          macro->base.env->push(name, unevald_arg);
+        }
+
+        // for the last parameter, collect all remaining args into a list and bind the list to the last parameter
+        // like in the lambda variadic case, we skip the first param_count-2 terms
+        lptr rest_list = heap.alloc(Val::nil);
+        for (const auto &unevald_arg : unevald_args | std::views::drop(param_count - 2) | std::views::reverse) {
+          lptr val = heap.alloc(unevald_arg);
+          rest_list = heap.alloc(Cons{.car = val, .cdr = rest_list});
+        }
+        const auto &rest_parameter_name = macro->base.parameters.at(param_count - 1);
+        macro->base.env->push(rest_parameter_name, heap.deref(rest_list));
+        Val code_to_run = eval(heap.deref(macro->base.body), macro->base.env);
+        return eval(code_to_run, env);
+      }
+      else {
+        assert(param_count == arg_count);
+        for (size_t i = 0; const auto &unevald_arg : unevald_args) {
+          const auto &name = macro->base.parameters[i];
+          macro->base.env->push(name, unevald_arg);
+          ++i;
+        }
+        // generate the code in the caputred environment
+        Val code_to_run = eval(heap.deref(macro->base.body), macro->base.env);
+
+        // evaluate the code in the caller's environment!!!
+        return eval(code_to_run, env);
+      }
     }
     else if (const PrimitiveFn *primitivefn = std::get_if<PrimitiveFn>(&should_be_callable)) {
       // gather the remaining things into a span (vector)

@@ -140,12 +140,12 @@ auto Heap::mark_as_reachable(lptr ptr) -> void {
       mark_as_reachable(cons.cdr);
     },
     [&](Closure &closure) {
-      mark_as_reachable(closure.body);
-      mark_as_reachable(*closure.env);
+      mark_as_reachable(closure.base.body);
+      mark_as_reachable(*closure.base.env);
     },
     [&](Macro &macro) {
-      mark_as_reachable(macro.body);
-      mark_as_reachable(*macro.env);
+      mark_as_reachable(macro.base.body);
+      mark_as_reachable(*macro.base.env);
     },
     [&](PrimitiveFn &) {}
   }, val);

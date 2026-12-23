@@ -162,9 +162,9 @@ TEST(Closure, MkLambaNilNil) {
   const Closure *closure = std::get_if<Closure>(&val);
   EXPECT_TRUE(closure);
   std::vector<Symbol> params{};
-  EXPECT_EQ(closure->parameters, params);
+  EXPECT_EQ(closure->base.parameters, params);
 
-  auto body_as_vector = vector_from_cons(interpreter.heap.deref(closure->body), interpreter.heap);
+  auto body_as_vector = vector_from_cons(interpreter.heap.deref(closure->base.body), interpreter.heap);
   EXPECT_EQ(body_as_vector.size(), 2);
   EXPECT_EQ(body_as_vector[0], Symbol{"progn"});
   EXPECT_EQ(body_as_vector[1], Val::nil);
@@ -176,9 +176,9 @@ TEST(Closure, MkLambaNilOneNil) {
   const Closure *closure = std::get_if<Closure>(&val);
   EXPECT_TRUE(closure);
   std::vector<Symbol> params{};
-  EXPECT_EQ(closure->parameters, params);
+  EXPECT_EQ(closure->base.parameters, params);
 
-  auto body_as_vector = vector_from_cons(interpreter.heap.deref(closure->body), interpreter.heap);
+  auto body_as_vector = vector_from_cons(interpreter.heap.deref(closure->base.body), interpreter.heap);
   EXPECT_EQ(body_as_vector.size(), 3);
   EXPECT_EQ(body_as_vector[0], Symbol{"progn"});
   EXPECT_EQ(body_as_vector[1], Val{Int{1}});
