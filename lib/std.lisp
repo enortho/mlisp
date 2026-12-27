@@ -54,3 +54,10 @@
                 (list 'quasiquote (cdr x)))))
     (list 'quote x)))
 
+
+((lambda (get-value-form-in-let get-label-form-in-let)
+    (defmacro let (defs . body)
+      `((lambda ,(map get-label-form-in-let defs) ,@body) ,@(map get-value-form-in-let defs))))
+  (lambda (def) (if (consp def) (cadr def) nil))
+  (lambda (def) (if (consp def) (caar def) def)))
+
