@@ -68,7 +68,7 @@ TEST(Parser, Unquote) {
   EXPECT_TRUE(res.has_value());
   auto val = std::move(res.value());
   EXPECT_EQ(val.size(), 1);
-  EXPECT_EQ(val[0], exprlist(SymbolE{","}, SymbolE{"hello"}));
+  EXPECT_EQ(val[0], exprlist(SymbolE{"unquote"}, SymbolE{"hello"}));
 }
 
 TEST(Parser, Quasiquote) {
@@ -76,7 +76,7 @@ TEST(Parser, Quasiquote) {
   EXPECT_TRUE(res.has_value());
   auto val = std::move(res.value());
   EXPECT_EQ(val.size(), 1);
-  EXPECT_EQ(val[0], exprlist(SymbolE{"`"}, exprlist(IntE{1}, IntE{2}, IntE{3})));
+  EXPECT_EQ(val[0], exprlist(SymbolE{"quasiquote"}, exprlist(IntE{1}, IntE{2}, IntE{3})));
 }
 
 TEST(Parser, QuasiquoteProgn) {
@@ -84,12 +84,12 @@ TEST(Parser, QuasiquoteProgn) {
   EXPECT_TRUE(res.has_value());
   auto val = std::move(res.value());
   EXPECT_EQ(val.size(), 1);
-  EXPECT_EQ(val[0], exprlist(SymbolE{"`"}, 
+  EXPECT_EQ(val[0], exprlist(SymbolE{"quasiquote"}, 
     exprlist(
       SymbolE{"progn"}, 
       SymbolE{"a"}, 
-      exprlist(SymbolE{","}, SymbolE{"b"}),
-      exprlist(SymbolE{",@"}, SymbolE{"c"}))));
+      exprlist(SymbolE{"unquote"}, SymbolE{"b"}),
+      exprlist(SymbolE{"unquotesplice"}, SymbolE{"c"}))));
 }
 
 TEST(Parser, ADotB) {

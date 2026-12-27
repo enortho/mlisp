@@ -2,6 +2,7 @@
 #include "env.h"
 #include "format"
 #include <print>
+#include <variant>
 
 auto Primitive::equal(std::span<const Val> args, Env &env) -> Val {
   if (args.empty()) {
@@ -102,5 +103,13 @@ auto Primitive::print(std::span<const Val> args, Env &e) -> Val {
     ++i;
   }
   std::println();
+  return Val::nil;
+}
+
+auto Primitive::consp(std::span<const Val> args, Env&) -> Val {
+  if (args.size() != 1) throw std::runtime_error("consp requires 1 arg");
+  if (std::holds_alternative<Cons>(args[0])) {
+    return Val{Symbol{"t"}};
+  }
   return Val::nil;
 }

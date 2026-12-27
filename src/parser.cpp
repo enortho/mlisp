@@ -67,7 +67,7 @@ struct Parser {
       if (!maybe_next_expr.has_value()) return maybe_next_expr;
       Expr next_expr = std::move(maybe_next_expr.value());
       return ConsE {
-        .car = std::make_unique<Expr>(SymbolE{"`"}),
+        .car = std::make_unique<Expr>(SymbolE{"quasiquote"}),
         .cdr = std::make_unique<Expr>(ConsE {
           .car = std::make_unique<Expr>(std::move(next_expr)),
           .cdr = std::make_unique<Expr>(NilE{})
@@ -80,9 +80,9 @@ struct Parser {
       if (!maybe_next_expr.has_value()) return maybe_next_expr;
       Expr next_expr = std::move(maybe_next_expr.value());
 
-      // make ,x -> (, x) 
+      // make ,x -> (unquote x) 
       return ConsE {
-        .car = std::make_unique<Expr>(SymbolE{","}),
+        .car = std::make_unique<Expr>(SymbolE{"unquote"}),
         .cdr = std::make_unique<Expr>(ConsE {
           .car = std::make_unique<Expr>(std::move(next_expr)),
           .cdr = std::make_unique<Expr>(NilE{}),
@@ -96,7 +96,7 @@ struct Parser {
       Expr next_expr = std::move(maybe_next_expr.value());
       // make ,@x -> (,@ x)
       return ConsE {
-        .car = std::make_unique<Expr>(SymbolE{",@"}),
+        .car = std::make_unique<Expr>(SymbolE{"unquotesplice"}),
         .cdr = std::make_unique<Expr>(ConsE {
           .car = std::make_unique<Expr>(std::move(next_expr)),
           .cdr = std::make_unique<Expr>(NilE{})

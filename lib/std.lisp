@@ -35,3 +35,22 @@
   (if (null l1)
       l2
       (cons (car l1) (append (cdr l1) l2))))
+
+(defun caar (x)
+  (car (car x)))
+(defun cadr (x)
+  (car (cdr x)))
+
+(defmacro quasiquote (x)
+  (if (consp x)
+    (if (equal (car x) 'unquote)
+        (cadr x)
+        (if (equal (if (consp (car x)) (caar x) nil) 'unquotesplice)
+          (list 'append
+                (cadr (car x))
+                (list 'quasiquote (cdr x)))
+          (list 'cons
+                (list 'quasiquote (car x))
+                (list 'quasiquote (cdr x)))))
+    (list 'quote x)))
+

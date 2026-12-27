@@ -24,6 +24,7 @@ namespace Primitive {
   auto plus(std::span<const Val>, Env &) -> Val;
   auto minus(std::span<const Val>, Env &) -> Val;
   auto print(std::span<const Val>, Env &) -> Val;
+  auto consp(std::span<const Val>, Env &) -> Val;
 
   constexpr PrimitiveFn EqualDecl = PrimitiveFn("equal", Primitive::equal);
   constexpr PrimitiveFn ConsDecl = PrimitiveFn("cons", Primitive::cons);
@@ -32,8 +33,9 @@ namespace Primitive {
   constexpr PrimitiveFn PlusDecl = PrimitiveFn("+", Primitive::plus);
   constexpr PrimitiveFn MinusDecl = PrimitiveFn("-", Primitive::minus);
   constexpr PrimitiveFn PrintDecl = PrimitiveFn("print", Primitive::print);
+  constexpr PrimitiveFn ConspDecl = PrimitiveFn("consp", Primitive::consp);
 
-  constexpr std::array<PrimitiveFn, 7> primitives = 
-    {EqualDecl, ConsDecl, CarDecl, CdrDecl, PlusDecl, MinusDecl, PrintDecl};
+  constexpr std::array<PrimitiveFn, 8> primitives = 
+    {EqualDecl, ConsDecl, CarDecl, CdrDecl, PlusDecl, MinusDecl, PrintDecl, ConspDecl};
 };
 
